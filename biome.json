@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["src/**", "tests/**", "!**/build", "!**/.svelte-kit"]
+    "includes": ["src/**", "tests/**", "scripts/**", "!**/build", "!**/.svelte-kit"]
   },
   "css": {
     "parser": {

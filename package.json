@@ -1,7 +1,36 @@
 {
   "name": "dictx",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
+  "description": "100% 浏览器本地运行的现代在线输入法词库转换工具，支持 48 种输入法格式互转、清洗过滤与格式联动重编码",
+  "license": "GPL-3.0-or-later",
+  "author": "nopdan",
+  "homepage": "https://github.com/nopdan/dictx",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nopdan/dictx.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nopdan/dictx/issues"
+  },
+  "keywords": [
+    "ime",
+    "dictionary",
+    "converter",
+    "rime",
+    "scel",
+    "wubi",
+    "pinyin",
+    "shuangpin",
+    "fcitx5",
+    "libime",
+    "gboard",
+    "wetype",
+    "svelte"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "type": "module",
   "packageManager": "pnpm@12.6.0",
   "imports": {

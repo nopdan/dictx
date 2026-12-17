@@ -147,6 +147,11 @@ async function fetchStaticText(cacheKey: string, url: string): Promise<string> {
   return p;
 }
 
+function resolveAssetUrl(assetPath: string): string {
+  const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
+  return `${base.replace(/\/+$/, '')}/${assetPath.replace(/^\/+/, '')}`;
+}
+
 /** 按需加载并解析内置参考数据表为标准 EntryRow[] */
 export async function loadLibraryTableRows(id: LibraryTableId): Promise<EntryRow[]> {
   const hit = parsedRowsCache.get(id);
@@ -155,7 +160,7 @@ export async function loadLibraryTableRows(id: LibraryTableId): Promise<EntryRow
   const rows: EntryRow[] = [];
 
   if (id === 'lib_wubi86' || id === 'lib_wubi98' || id === 'lib_wubi06') {
-    const tsv = await fetchStaticText('wubi-cjk:v2026.1', '/assets/wubi-cjk.tsv');
+    const tsv = await fetchStaticText('wubi-cjk:v2026.1', resolveAssetUrl('assets/wubi-cjk.tsv'));
     const colIdx = id === 'lib_wubi86' ? 1 : id === 'lib_wubi98' ? 2 : 3;
     for (const line of tsv.split(/\r?\n/)) {
       if (!line) continue;
@@ -165,20 +170,29 @@ export async function loadLibraryTableRows(id: LibraryTableId): Promise<EntryRow
       if (word && code) rows.push(createEntry(word, code));
     }
   } else if (id === 'lib_charset_8105') {
-    const text = await fetchStaticText('charset-8105:v2026.1', '/assets/charset-8105.txt');
+    const text = await fetchStaticText(
+      'charset-8105:v2026.1',
+      resolveAssetUrl('assets/charset-8105.txt'),
+    );
     for (const line of text.split(/\r?\n/)) {
       const ch = line.trim();
       if (ch) rows.push(createEntry(ch, ''));
     }
   } else if (id === 'lib_common_chars') {
-    const text = await fetchStaticText('common-chars:v2026.1', '/assets/common-chars.txt');
+    const text = await fetchStaticText(
+      'common-chars:v2026.1',
+      resolveAssetUrl('assets/common-chars.txt'),
+    );
     let rank = 1;
     for (const line of text.split(/\r?\n/)) {
       const w = line.trim();
       if (w) rows.push(createEntry(w, '', Math.max(1, 100000 - rank++ * 10)));
     }
   } else if (id === 'lib_common_words') {
-    const text = await fetchStaticText('common-words:v2026.1', '/assets/common-words.txt');
+    const text = await fetchStaticText(
+      'common-words:v2026.1',
+      resolveAssetUrl('assets/common-words.txt'),
+    );
     let rank = 1;
     for (const line of text.split(/\r?\n/)) {
       const w = line.trim();
@@ -187,7 +201,7 @@ export async function loadLibraryTableRows(id: LibraryTableId): Promise<EntryRow
   } else if (id === 'lib_common_pinyin_chars') {
     const text = await fetchStaticText(
       'common-pinyin-chars:v2026.1',
-      '/assets/common-pinyin-chars.txt',
+      resolveAssetUrl('assets/common-pinyin-chars.txt'),
     );
     for (const line of text.split(/\r?\n/)) {
       const trimmed = line.trim();

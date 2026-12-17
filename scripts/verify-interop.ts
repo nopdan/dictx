@@ -1,12 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -557,7 +550,11 @@ async function runRoseOracle() {
     { file: 'fcitx4_mb.mb', formatId: 'fcitx4_mb', roseCode: 'fcitx4_mb' },
     { file: 'kafan_pinyin_bak.dict', formatId: 'kafan_pinyin_bak', roseCode: 'kafan_pinyin_bak' },
     { file: 'kafan_wubi_bak.dict', formatId: 'kafan_wubi_bak', roseCode: 'kafan_wubi_bak' },
-    { file: 'rime_table_pinyin.table.bin', formatId: 'rime_table_pinyin', roseCode: 'rime_table_pinyin' },
+    {
+      file: 'rime_table_pinyin.table.bin',
+      formatId: 'rime_table_pinyin',
+      roseCode: 'rime_table_pinyin',
+    },
     { file: 'rime_table_wubi.table.bin', formatId: 'rime_table_wubi', roseCode: 'rime_table_wubi' },
     { file: 'gboard_zip.zip', formatId: 'gboard_zip', roseCode: 'gboard' },
   ];
@@ -616,9 +613,24 @@ async function runRoseOracle() {
     { formatId: 'baidu_def', roseCode: 'def', ext: '.def', entries: STANDARD_SHAPE_ENTRIES },
     { formatId: 'gboard_zip', roseCode: 'gboard', ext: '.zip', entries: STANDARD_PHRASE_ENTRIES },
     { formatId: 'duoduo_txt', roseCode: 'duoduo', ext: '.txt', entries: STANDARD_SHAPE_ENTRIES },
-    { formatId: 'bingling_txt', roseCode: 'bingling', ext: '.txt', entries: STANDARD_SHAPE_ENTRIES },
-    { formatId: 'baidu_table', roseCode: 'baidu_shouji', ext: '.txt', entries: STANDARD_SHAPE_ENTRIES },
-    { formatId: 'rime_wubi', roseCode: 'rime_wubi', ext: '.dict.yaml', entries: STANDARD_SHAPE_ENTRIES },
+    {
+      formatId: 'bingling_txt',
+      roseCode: 'bingling',
+      ext: '.txt',
+      entries: STANDARD_SHAPE_ENTRIES,
+    },
+    {
+      formatId: 'baidu_table',
+      roseCode: 'baidu_shouji',
+      ext: '.txt',
+      entries: STANDARD_SHAPE_ENTRIES,
+    },
+    {
+      formatId: 'rime_wubi',
+      roseCode: 'rime_wubi',
+      ext: '.dict.yaml',
+      entries: STANDARD_SHAPE_ENTRIES,
+    },
   ];
 
   for (const c of roseExports) {

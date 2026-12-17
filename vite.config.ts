@@ -3,10 +3,20 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 
+const rawBase = (process.env.BASE_PATH || '').trim().replace(/\/+$/, '');
+const basePath: '' | `/${string}` = rawBase
+  ? rawBase.startsWith('/')
+    ? (rawBase as `/${string}`)
+    : (`/${rawBase}` as `/${string}`)
+  : '';
+
 export default defineConfig({
   plugins: [
     tailwindcss(),
     sveltekit({
+      paths: {
+        base: basePath,
+      },
       adapter: adapter({
         pages: 'build',
         assets: 'build',

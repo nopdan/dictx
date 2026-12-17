@@ -14,13 +14,18 @@ interface RimeWasmExports {
 
 let cachedWasmModule: Promise<WebAssembly.Module> | null = null;
 
+function resolveAssetUrl(assetPath: string): string {
+  const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
+  return `${base.replace(/\/+$/, '')}/${assetPath.replace(/^\/+/, '')}`;
+}
+
 async function loadWasmModule(overrideBytes?: Uint8Array): Promise<WebAssembly.Module> {
   if (overrideBytes) {
     return WebAssembly.compile(new Uint8Array(overrideBytes));
   }
   if (!cachedWasmModule) {
     cachedWasmModule = (async () => {
-      const res = await fetch('/assets/rime_table_decompiler.wasm');
+      const res = await fetch(resolveAssetUrl('assets/rime_table_decompiler.wasm'));
       if (!res.ok) {
         throw new Error(`加载 Rime 反编译模块失败 (HTTP ${res.status})`);
       }

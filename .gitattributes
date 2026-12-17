@@ -1,0 +1,21 @@
+# 统一仓库文本文件使用 LF 换行，避免 Windows / Linux 协作产生无意义 diff
+* text=auto eol=lf
+
+# 二进制文件与测试样本严格保持原始字节
+*.scel binary
+*.qcel binary
+*.qpyd binary
+*.bdict binary
+*.bcd binary
+*.def binary
+*.lex binary
+*.dat binary
+*.bin binary
+*.mb binary
+*.uwl binary
+*.dict binary
+*.zip binary
+*.wasm binary
+*.png binary
+*.jpg binary
+*.ico binary
