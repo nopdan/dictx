@@ -373,6 +373,24 @@ export const FORMAT_SPECS: Record<string, FormatSpec> = {
       supportsDeleteRecovery: false,
     },
   },
+  libimebin: {
+    paradigm: 'slm_pinyin',
+    codeSpec: { kind: 'syllable_pinyin', required: true, separator: "'", umlaut: 'v' },
+    orderSpec: {
+      mechanism: 'freq_desc',
+      supportsFrequency: true,
+      supportsRank: false,
+      requiresCodeSort: false,
+    },
+    wordSpec: {},
+    ioDefaults: { encoding: 'utf-8', lineEnding: '\n' },
+    sections: { importable: ['main'], exportable: ['main'] },
+    capabilities: {
+      supportsDocMeta: false,
+      supportsLocale: false,
+      supportsDeleteRecovery: false,
+    },
+  },
   google_txt: {
     paradigm: 'slm_pinyin',
     codeSpec: { kind: 'syllable_pinyin', required: true, separator: ' ', umlaut: 'v' },

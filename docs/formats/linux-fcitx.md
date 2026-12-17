@@ -7,7 +7,7 @@
 | 格式 ID | 名称 | 扩展名 | 形态 | 编码 / 分隔符 | 排序权重机制 | 导入 / 导出 | 何时选用 |
 |---|---|---|---|---|---|:-:|---|
 | `libime` | Fcitx5 / LibIME 拼音文本 | `.txt` | 文本 | 撇号拼音（`lve/nve`） | **对数浮点权重**（`-6 ~ +6`） | ✅ / ✅ | 配合 `libime_pinyindict` 编译 Fcitx5 拼音词库 |
-| `libimebin` | Fcitx5 / LibIME 二进制词典 | `.dict` | 二进制 | CedarFloatTrie + Zstd | 对数浮点权重 | 🚧规划 | 零命令行直出 Fcitx5 可直接加载的 `*.dict` |
+| `libimebin` | Fcitx5 / LibIME 二进制词典 | `.dict` | 二进制 | CedarFloatTrie + Zstd | 对数浮点权重 | ✅ / ✅ | 零命令行直出 Fcitx5 可直接加载的 `*.dict` |
 | `fcitx4_mb` | Fcitx4 码表二进制 | `.mb` | 二进制 | 形码/五笔 | 文件顺序 | ✅ / ❌ | 抢救旧版 Fcitx4 `.mb` 形码词库迁移至 Rime/Fcitx5 |
 
 ---
@@ -45,11 +45,12 @@
 
 ---
 
-## 3. 规划中：Fcitx5 / LibIME 二进制词典（`libimebin`）
+## 3. Fcitx5 / LibIME 二进制词典（`libimebin` · ✅ 已支持双向读写）
 
+- **源码**：[`src/lib/formats/libime-bin.ts`](../../src/lib/formats/libime-bin.ts)（纯 TypeScript 移植 Cedar `DATrie<float>` + `fzstd` Zstd 解压 + RFC 8878 Zstd Raw-Block 封装，零 WASM 依赖）
 - **参考源码**：[studyzy/imewlconverter · `LibIMEPinyin/`](https://github.com/studyzy/imewlconverter/tree/master/src/ImeWlConverter.Formats/LibIMEPinyin)
-- **底层结构**：`CedarFloatTrie` + Zstd 压缩帧流。
-- **字节级对齐细节**：大词库导出需复刻 Boost.Iostreams + `ZSTDCompressor` 的 `128B/4096B` 缓冲与关闭时 flush 循环（含尾部 13B 空帧），方可与 `libime_pinyindict` 字节级兼容。
+- **底层结构**：大端魔数 `0x000fc613` + 版本号（`0x1` 未压缩 / `0x2` Zstd 压缩）+ `CedarFloatTrie`（键为每音节 2B `PinyinInitial/PinyinFinal` 编码 + `'!'` + UTF-8 词面，值为 float32 对数权重）。
+- **导入导出特性**：导入同时兼容 `v1` 与 `v2`（含多帧 Zstd）；导出直出 `v2` `.dict` 并复用 `libime` 对数权重换算，免 `libime_pinyindict` 编译即可放入 `~/.local/share/fcitx5/pinyin/dictionaries/` 使用。
 
 ---
 

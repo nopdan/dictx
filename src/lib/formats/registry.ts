@@ -16,6 +16,7 @@ import { gboardBinFormat } from './gboard-bin.ts';
 import { jiajiaFormat } from './jiajia.ts';
 import { kafanPinyinBakFormat, kafanWubiBakFormat } from './kafan.ts';
 import { libimeFormat } from './libime.ts';
+import { libimeBinFormat } from './libime-bin.ts';
 import { macPlistFormat } from './mac-plist.ts';
 import { fcitx4MbFormat, jidianMbFormat } from './mb.ts';
 import { mspyUdlFormat } from './mspy-udl.ts';
@@ -69,6 +70,7 @@ const ALL_FORMATS: FormatPlugin[] = [
   kafanPinyinBakFormat,
   gboardFormat,
   gboardBinFormat,
+  libimeBinFormat,
   rimeTablePinyinFormat,
   // 纯文本拼音
   rimePinyinFormat,

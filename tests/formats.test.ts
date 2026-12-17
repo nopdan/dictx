@@ -24,6 +24,7 @@ import {
   jidianFormat,
   kafanPinyinBakFormat,
   kafanWubiBakFormat,
+  libimeBinFormat,
   libimeFormat,
   libimeWeightToRank,
   listFormats,
@@ -54,8 +55,8 @@ const fixture = (name: string): Uint8Array =>
   new Uint8Array(readFileSync(join(__dirname, 'fixtures', name)));
 
 describe('@dictx/formats 真实词库样本全量回归测试', () => {
-  it('已注册 47 种输入法与通用格式', () => {
-    expect(listFormats().length).toBeGreaterThanOrEqual(47);
+  it('已注册 48 种输入法与通用格式', () => {
+    expect(listFormats().length).toBeGreaterThanOrEqual(48);
   });
 
   it('搜狗拼音备份 sogou_bak v2 加密版与 v3 SGPU 版导入', async () => {
@@ -552,7 +553,7 @@ describe('@dictx/formats 真实词库样本全量回归测试', () => {
     expect(plistDeduped).toContain('<string>中国</string>');
     expect(plistDeduped).not.toContain('低频短语');
 
-    // 7. 全部 47 种格式均装配了 FormatSpec
+    // 7. 全部 48 种格式均装配了 FormatSpec
     for (const fmt of listFormats()) {
       const spec = getFormatSpec(fmt.id);
       expect(spec.paradigm).toBeTruthy();
@@ -822,5 +823,37 @@ describe('@dictx/formats 真实词库样本全量回归测试', () => {
     expect(detectBestFormat(bin, 'user_dict_3_3')?.formatId).toBe('gboardbin');
     const rows = await gboardBinFormat.import!(bin);
     expect(rows.map((e) => `${e.word}:${e.code}:${e.frequency}`)).toEqual(["策略:ce'lue:42"]);
+  });
+
+  it('Fcitx5 / LibIME 二进制词典 .dict (CedarFloatTrie + Zstd v2/v1 双向往返与多键冲突分裂)', async () => {
+    const sample = [
+      createEntry('中国', { code: "zhong'guo", frequency: 98000 }),
+      createEntry('中华', { code: "zhong'hua", frequency: 54000 }),
+      createEntry('中华人民共和国', { code: "zhong'hua'ren'min'gong'he'guo", frequency: 12000 }),
+      createEntry('策略', { code: "ce'lue", frequency: 120 }),
+      createEntry('虐待', { code: "nue'dai", frequency: 80 }),
+      createEntry('人工智能', { code: "ren'gong'zhi'neng", frequency: 3200 }),
+      createEntry('人工', { code: "ren'gong", frequency: 500 }),
+      createEntry('阿', { code: 'a', frequency: 10 }),
+    ];
+
+    const dictBytes = await libimeBinFormat.export!(sample);
+    // 验证大端 magic 0x000fc613 + version 2 + Zstd magic 28 B5 2F FD
+    const dv = new DataView(dictBytes.buffer, dictBytes.byteOffset, dictBytes.byteLength);
+    expect(dv.getUint32(0, false)).toBe(0x000fc613);
+    expect(dv.getUint32(4, false)).toBe(2);
+    expect([...dictBytes.subarray(8, 12)]).toEqual([0x28, 0xb5, 0x2f, 0xfd]);
+
+    expect(detectBestFormat(dictBytes, 'sc.dict')?.formatId).toBe('libimebin');
+    const decoded = await libimeBinFormat.import!(dictBytes);
+    const byWord = new Map(decoded.map((e) => [e.word, e]));
+    expect(decoded.length).toBe(sample.length);
+    expect(byWord.get('中国')?.code).toBe("zhong'guo");
+    expect(byWord.get('中国')?.frequency).toBe(98000);
+    expect(byWord.get('策略')?.code).toBe("ce'lve");
+    expect(byWord.get('虐待')?.code).toBe("nve'dai");
+    expect(byWord.get('中华人民共和国')?.frequency).toBe(12000);
+    expect(byWord.get('人工')?.frequency).toBe(500);
+    expect(byWord.get('人工智能')?.frequency).toBe(3200);
   });
 });

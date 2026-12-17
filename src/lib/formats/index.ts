@@ -16,6 +16,7 @@ export { decodeGboardBinary, gboardBinFormat } from './gboard-bin.ts';
 export { jiajiaFormat } from './jiajia.ts';
 export { kafanPinyinBakFormat, kafanWubiBakFormat } from './kafan.ts';
 export { libimeFormat, libimeWeightToRank, rankToLibimeWeight } from './libime.ts';
+export { CedarFloatTrie, libimeBinFormat } from './libime-bin.ts';
 export { macPlistFormat } from './mac-plist.ts';
 export { fcitx4MbFormat, jidianMbFormat } from './mb.ts';
 export { mspyUdlFormat } from './mspy-udl.ts';

@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "fflate": "^0.8.4",
+    "fzstd": "^0.1.1",
     "lucide-svelte": "1.0.0",
     "opencc-js": "^1.4.2",
     "pinyin-pro": "^3.29.5"

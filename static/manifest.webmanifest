@@ -1,7 +1,7 @@
 {
   "name": "dictx — 在线输入法词库转换工具",
   "short_name": "dictx",
-  "description": "100% 浏览器本地运行的在线输入法词库转换工具，支持 47 种输入法格式互转、清洗整理与全拼/双拼/五笔重编码",
+  "description": "100% 浏览器本地运行的在线输入法词库转换工具，支持 48 种输入法格式互转、清洗整理与全拼/双拼/五笔重编码",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
