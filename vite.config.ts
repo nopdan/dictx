@@ -11,6 +11,9 @@ const basePath: '' | `/${string}` = rawBase
   : '';
 
 export default defineConfig({
+  define: {
+    __APP_BASE__: JSON.stringify(basePath),
+  },
   plugins: [
     tailwindcss(),
     sveltekit({

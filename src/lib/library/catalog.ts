@@ -1,3 +1,4 @@
+import { resolveStaticAssetUrl } from '../assets.ts';
 import { createEntry, type EntryRow, type MapTable } from '../core/types.ts';
 import { getLibraryMapTable, LIBRARY_MAP_TABLES } from './maps.ts';
 
@@ -147,11 +148,6 @@ async function fetchStaticText(cacheKey: string, url: string): Promise<string> {
   return p;
 }
 
-function resolveAssetUrl(assetPath: string): string {
-  const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
-  return `${base.replace(/\/+$/, '')}/${assetPath.replace(/^\/+/, '')}`;
-}
-
 /** 按需加载并解析内置参考数据表为标准 EntryRow[] */
 export async function loadLibraryTableRows(id: LibraryTableId): Promise<EntryRow[]> {
   const hit = parsedRowsCache.get(id);
@@ -160,7 +156,10 @@ export async function loadLibraryTableRows(id: LibraryTableId): Promise<EntryRow
   const rows: EntryRow[] = [];
 
   if (id === 'lib_wubi86' || id === 'lib_wubi98' || id === 'lib_wubi06') {
-    const tsv = await fetchStaticText('wubi-cjk:v2026.1', resolveAssetUrl('assets/wubi-cjk.tsv'));
+    const tsv = await fetchStaticText(
+      'wubi-cjk:v2026.1',
+      resolveStaticAssetUrl('assets/wubi-cjk.tsv'),
+    );
     const colIdx = id === 'lib_wubi86' ? 1 : id === 'lib_wubi98' ? 2 : 3;
     for (const line of tsv.split(/\r?\n/)) {
       if (!line) continue;
@@ -172,7 +171,7 @@ export async function loadLibraryTableRows(id: LibraryTableId): Promise<EntryRow
   } else if (id === 'lib_charset_8105') {
     const text = await fetchStaticText(
       'charset-8105:v2026.1',
-      resolveAssetUrl('assets/charset-8105.txt'),
+      resolveStaticAssetUrl('assets/charset-8105.txt'),
     );
     for (const line of text.split(/\r?\n/)) {
       const ch = line.trim();
@@ -181,7 +180,7 @@ export async function loadLibraryTableRows(id: LibraryTableId): Promise<EntryRow
   } else if (id === 'lib_common_chars') {
     const text = await fetchStaticText(
       'common-chars:v2026.1',
-      resolveAssetUrl('assets/common-chars.txt'),
+      resolveStaticAssetUrl('assets/common-chars.txt'),
     );
     let rank = 1;
     for (const line of text.split(/\r?\n/)) {
@@ -191,7 +190,7 @@ export async function loadLibraryTableRows(id: LibraryTableId): Promise<EntryRow
   } else if (id === 'lib_common_words') {
     const text = await fetchStaticText(
       'common-words:v2026.1',
-      resolveAssetUrl('assets/common-words.txt'),
+      resolveStaticAssetUrl('assets/common-words.txt'),
     );
     let rank = 1;
     for (const line of text.split(/\r?\n/)) {
@@ -201,7 +200,7 @@ export async function loadLibraryTableRows(id: LibraryTableId): Promise<EntryRow
   } else if (id === 'lib_common_pinyin_chars') {
     const text = await fetchStaticText(
       'common-pinyin-chars:v2026.1',
-      resolveAssetUrl('assets/common-pinyin-chars.txt'),
+      resolveStaticAssetUrl('assets/common-pinyin-chars.txt'),
     );
     for (const line of text.split(/\r?\n/)) {
       const trimmed = line.trim();

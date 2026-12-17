@@ -82,5 +82,5 @@ pnpm verify:interop  # 第三方双参考实现 71 项交叉验真
 - **Web Worker 与 Svelte 5 边界**：
   - 所有大文件解析、清洗、重编码、导出必须在 `dict.worker.ts` 中运行。
   - 发送给 Worker 的参数必须先做纯对象快照（避免把 Svelte 5 `$state` Proxy 直接传入 `postMessage` 触发 `DataCloneError: #<Object> could not be cloned`）。
-- **静态子路径兼容**：访问 `static/assets/*` 必须基于 `import.meta.env.BASE_URL` 拼接，站内链接使用 `$app/paths` 的 `resolve`，确保根路径与 GitHub Pages 子路径（如 `/dictx/`）均可零配置运行。
+- **静态子路径兼容**：访问 `static/assets/*` 必须通过 `src/lib/assets.ts` 的 `resolveStaticAssetUrl()`（基于构建期注入的 `__APP_BASE__` 与 Worker `/_app/` 前缀兜底，严禁直接拼接 `import.meta.env.BASE_URL`——SvelteKit 生产构建会将其编译为 `./`，导致 Worker 相对路径 404），站内链接使用 `$app/paths` 的 `resolve`。
 - **Node 原生运行脚本**：`scripts/` 下的 `.ts` 脚本会由 `node` 直接执行（strip-only 模式），源码模块不要使用 TypeScript 参数属性（如 `constructor(private x: T)`）或 `enum` 等需要编译擦除之外语法转换的特性。
