@@ -1,65 +1,63 @@
 # Linux Fcitx4 / Fcitx5 / LibIME 格式规范
 
-覆盖 Linux 主流中文输入法框架 Fcitx5（`libime` 引擎）与经典 Fcitx4 码表格式。
+覆盖 Linux 主流中文输入法框架 [Fcitx5 / LibIME](https://github.com/fcitx/libime) 与经典 Fcitx4 二进制码表。
+
+## 一眼区分：Fcitx 家族 3 种格式对比
+
+| 格式 ID | 名称 | 扩展名 | 形态 | 编码 / 分隔符 | 排序权重机制 | 导入 / 导出 | 何时选用 |
+|---|---|---|---|---|---|:-:|---|
+| `libime` | Fcitx5 / LibIME 拼音文本 | `.txt` | 文本 | 撇号拼音（`lve/nve`） | **对数浮点权重**（`-6 ~ +6`） | ✅ / ✅ | 配合 `libime_pinyindict` 编译 Fcitx5 拼音词库 |
+| `libimebin` | Fcitx5 / LibIME 二进制词典 | `.dict` | 二进制 | CedarFloatTrie + Zstd | 对数浮点权重 | 🚧规划 | 零命令行直出 Fcitx5 可直接加载的 `*.dict` |
+| `fcitx4_mb` | Fcitx4 码表二进制 | `.mb` | 二进制 | 形码/五笔 | 文件顺序 | ✅ / ❌ | 抢救旧版 Fcitx4 `.mb` 形码词库迁移至 Rime/Fcitx5 |
 
 ---
 
 ## 1. Fcitx5 / LibIME 拼音文本（`libime`）
 
-- **状态**：已支持导入 + 导出（待同步修复 `#436` 对数权重尺度）
-- **扩展名**：`.txt`
-- **实现**：[`src/lib/formats/libime.ts`](../../src/lib/formats/libime.ts)
-- **范式**：`slm_pinyin`（音节拼音、撇号 `'` 分隔）
-- **默认物理编码**：**UTF-8 无 BOM** / LF（注意：带 BOM 会污染首条词条词面！）
+- **源码**：[`src/lib/formats/libime.ts`](../../src/lib/formats/libime.ts)
+- **默认物理编码**：**UTF-8（严格无 BOM）** / LF
 
-### 文件格式
-
-空格分隔三列（第三列权重可省略）：
+### 文件样例
 
 ```text
-中国 zhong'guo 2.5
-绿色 lv'se 1.2
+中国 zhong'guo 3.99
+绿色 lv'se 1.52
 ```
 
-### 关键语义与已知坑点
+### 关键坑点
 
-1. **`lue/nue → lve/nve`**：与搜狗相反，LibIME 规范统一使用 `lve` / `nve` 表示 `lüe` / `nüe`。
-2. **对数浮点权重陷阱（重要待修，源自 `studyzy/imewlconverter#436`）**：
-   - LibIME 第三列不是普通正整数词频，而是**对数尺度的浮点语言模型得分**（直接叠加到解码器得分上，典型范围 `-6.0 ~ +6.0`，低频词可以为负）。
-   - 如果直接把 Rime/搜狗的整数词频（如 `98000`）写到第三列，会导致该词条绝对碾压用户自学习词序。
-   - **标准换算公式**（参考 `imewlconverter` `LibimeWeight.cs`）：
-     - 正整数词频 → LibIME 权重：`weight = clamp(log10(max(freq, 1)) - 1, -6, 6)`（基准词频 `10` 对应 `0.0`，低于 `10` 为负权重）
+1. **禁止带 UTF-8 BOM**：带 BOM 会污染第一行词条词面（参考 [imewlconverter v3.6.0 Changelog](https://github.com/studyzy/imewlconverter/blob/master/CHANGELOG.md)）。
+2. **必须用 `lve/nve`**：与搜狗 `.scel` 相反，LibIME 规范要求写作 `lve` / `nve`（`libime.ts` 已自动转换）。
+3. **对数浮点权重陷阱（待同步修复，源自 [studyzy/imewlconverter#436](https://github.com/studyzy/imewlconverter/issues/436)）**：
+   - LibIME 第三列是叠加到解码器的**对数浮点得分**（典型范围 `-6.0 ~ +6.0`），不是正整数词频。
+   - 若直接写入 `98000` 这类正整数，会彻底碾压用户自学习词序。
+   - 标准双向换算公式（参考 [studyzy/imewlconverter · `LibimeWeight.cs`](https://github.com/studyzy/imewlconverter/blob/master/src/ImeWlConverter.Formats/LibIMEPinyin/LibimeWeight.cs) 与 [`commit 23f96c6`](https://github.com/studyzy/imewlconverter/commit/23f96c6)）：
+     - 正整数词频 → LibIME 权重：`weight = clamp(log10(max(freq, 1)) - 1, -6, 6)`（基准词频 `10` → `0.0`，低频词为负值）
      - LibIME 权重 → 正整数词频：`freq = round(10^(weight + 1))`
-3. **特殊字符转义**：当词面含空白、引号或反斜杠时，`libime` 文本需按 fcitx 规则转义。
+4. **词面空白/引号转义**：含空格、双引号或反斜杠的词面需按 fcitx 文本转义规则处理。
 
 ---
 
 ## 2. Fcitx4 码表二进制（`fcitx4_mb`）
 
-- **状态**：已支持导入（只读）
-- **扩展名**：`.mb`
-- **实现**：[`src/lib/formats/mb.ts`](../../src/lib/formats/mb.ts)
-- **范式**：`table_code`
-- **说明**：Fcitx4 已进入维护停更阶段，主流 Linux 桌面已迁移至 Fcitx5，保留只读导入用于旧五笔/形码 `.mb` 数据迁移。
+- **源码**：[`src/lib/formats/mb.ts`](../../src/lib/formats/mb.ts)
+- **与极点 `.mb` 的区分**：同样使用 `.mb` 后缀，但 Fcitx4 头部前两字节特征与结构显著不同于极点固定偏移 `0x1B620` 的大文件布局。Fcitx4 已停止演进，保持只读迁移支持。
 
 ---
 
 ## 3. 规划中：Fcitx5 / LibIME 二进制词典（`libimebin`）
 
-- **状态**：规划评估（导入 + 导出）
-- **扩展名**：`.dict`
-- **痛点**：目前用户导出 `libime` 文本后，还需要在 Linux 终端手动执行 `libime_pinyindict input.txt output.dict` 才能被 Fcitx5 加载。
-- **底层结构**（参考 `imewlconverter` `src/ImeWlConverter.Formats/LibIMEPinyin/`）：
-  - 基于 `CedarFloatTrie`（双数组 Trie 存储 `pinyin -> (word, float weight)`）+ Zstd 压缩流。
-  - **字节级细节**：参考 `imewlconverter` v3.7.0 变更记录，大词库尾部需精确复刻 Boost.Iostreams + `ZSTDCompressor` 的 128B/4096B 缓冲与 flush 行为，否则可能缺失末尾 13B 空帧导致与 `libime_pinyindict` 输出不一致。
-  - 浏览器端可通过轻量 Zstd JS/WASM 编解码器实现零命令行直出 `*.dict`。
+- **参考源码**：[studyzy/imewlconverter · `LibIMEPinyin/`](https://github.com/studyzy/imewlconverter/tree/master/src/ImeWlConverter.Formats/LibIMEPinyin)
+- **底层结构**：`CedarFloatTrie` + Zstd 压缩帧流。
+- **字节级对齐细节**：大词库导出需复刻 Boost.Iostreams + `ZSTDCompressor` 的 `128B/4096B` 缓冲与关闭时 flush 循环（含尾部 13B 空帧），方可与 `libime_pinyindict` 字节级兼容。
 
 ---
 
 ## 参考资料与社区讨论
 
-- Fcitx5 LibIME 官方源码：https://github.com/fcitx/libime（`tools/libime_pinyindict.cpp`、`src/libime/pinyin/pinyindictionary.cpp`）
-- `imewlconverter` 相关 Issues & Commits：
-  - `studyzy/imewlconverter#436`（libime 权重按对数尺度映射，避免正整数抢占词序）
-  - `imewlconverter` v3.6.0 / v3.7.0 Changelog（`libimebin`、`libimetxt` 无 BOM 与转义规则）
-- Arch Wiki Fcitx5 词库指南：https://wiki.archlinux.org/title/Fcitx5
+- [fcitx/libime — Fcitx5 LibIME 官方源码](https://github.com/fcitx/libime)
+- [studyzy/imewlconverter#436（libime 对数权重尺度修复）](https://github.com/studyzy/imewlconverter/issues/436)
+- [studyzy/imewlconverter commit `23f96c6`（对数权重映射实现）](https://github.com/studyzy/imewlconverter/commit/23f96c6)
+- [studyzy/imewlconverter · `LibimeWeight.cs`](https://github.com/studyzy/imewlconverter/blob/master/src/ImeWlConverter.Formats/LibIMEPinyin/LibimeWeight.cs)
+- [nopdan/rose · `format/fcitx4_mb`](https://github.com/nopdan/rose/tree/main/format/fcitx4_mb)
+- [Arch Wiki · Fcitx5 中文输入法指南](https://wiki.archlinux.org/title/Fcitx5)

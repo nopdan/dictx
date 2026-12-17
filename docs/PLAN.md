@@ -5,7 +5,7 @@
 ## 核心架构分层
 
 1. **格式引擎与契约层 (`src/lib/formats/`)**
-   - 格式协议文档与社区资料归档见 [`docs/formats/README.md`](formats/README.md)（按输入法生态分 10 份独立维护）。
+   - 格式协议文档与社区资料归档见 [`docs/formats/README.md`](formats/README.md)（按输入法生态分 11 份独立专题维护）。
    - `specs.ts`：为全部 39 种输入法/通用格式声明自描述 `FormatSpec`（引擎范式 `slm_pinyin / table_code / phrase_trigger / user_memory / generic`、编码形态与分隔符、排序权重机制、默认物理编码与换行、逻辑分区及只读技术说明）。
    - `types.ts` & `registry.ts`：统一结构化文档包 `DictDocument`（词条 + `DictDocMeta` 文档元数据 + `sectionStats` 多分区计数 + 解析提示），支持无损 Round-Trip。
    - 按输入法真实规范实现的读写器：微软五笔 `.lex`（26 字母字节偏移索引 + 倒序 `priority`）、搜狗/QQ `.scel`/`.qcel`（三分区读写 + 元数据 + 魔改 MD5）、Rime `.dict.yaml`（任意 YAML `columns` 解析与词频尺度缩放）与 `.userdb.txt`（双向读写与墓碑恢复）、极点/小小/多多/冰凌、Gboard（逐条 `locale` 与连写拼音识别）、微软 `msudp`、Apple `.plist`、百度 `.def`/`.bdict`、WASM Rime `.table.bin` 反编译等。

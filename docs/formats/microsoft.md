@@ -1,104 +1,100 @@
 # 微软输入法家族格式规范
 
-覆盖 Windows 10 / 11 内置微软五笔与微软拼音相关的三类二进制格式。
+覆盖 Windows 10 / 11 系统内置微软五笔与微软拼音相关的 3 种二进制词库格式。
 
-> **高频混淆提醒**：Windows 微软生态中 `.lex` 与 `.dat` 扩展名经常被混用，务必以**文件头魔数**区分：
-> - `imscwubi` → 微软五笔系统词典（`mswb_lex`）
-> - `mschxudp` → 微软自定义短语（`msudp`，有时文件名也叫 `ChsPinyinUDP.lex`！）
-> - `proto` / `0x55 0xAA ...` 固定 60B 槽位 → 微软拼音自学习词汇（`mspy_udl`，`ChsPinyinUDL.dat`）
+## 一眼区分：微软家族 3 种二进制格式对比
+
+| 格式 ID | 名称 | 常见文件名 | 文件头魔数 | 编码形态 | 排序 / 权重语义 | 导入 / 导出 | 客户端位置 / 用途 |
+|---|---|---|---|---|---|:-:|---|
+| `mswb_lex` | 微软五笔词典 | `ChsWubiNew.lex` / `ChsWubi.lex` | `imscwubi` | 1~4 位 `[a-z]` 形码 | **倒序 `priority`**（越小越前） | ✅ / ✅ | 微软五笔系统/用户词库替换与合并 |
+| `msudp` | 微软自定义短语 | `UserDefinedPhrase.dat` / `ChsPinyinUDP.lex` | `mschxudp` | 无分隔触发码 / 连写拼音 | **`1..9` 候选坑位 `rank`** | ✅ / ✅ | 微软拼音/五笔「学习与自定义短语 → 导入」 |
+| `mspy_udl` | 微软拼音自学习词汇 | `ChsPinyinUDL.dat` | 固定头 + `0x2400` 槽位 | 音节拼音（内部索引表） | 内部次数/时间 | ✅ / 🚧规划 | 微软拼音「自学习词汇」备份提取 |
+
+> [!WARNING]
+> **切勿只凭 `.lex` / `.dat` 后缀判断微软格式！**
+> 微软拼音导出的自定义短语文件在某些 Windows 版本里也会命名为 `ChsPinyinUDP.lex`，但其前 8 字节魔数是 `mschxudp`（属于 `msudp`），而不是微软五笔的 `imscwubi`（`mswb_lex`）。`dictx` 的 `sniff()` 始终以魔数优先判定。
 
 ---
 
 ## 1. 微软五笔系统词典（`mswb_lex`）
 
-- **状态**：已支持导入 + 导出
-- **扩展名**：`.lex`（常见文件名 `ChsWubiNew.lex` / `ChsWubi.lex`）
-- **实现**：[`src/lib/formats/mswb-lex.ts`](../../src/lib/formats/mswb-lex.ts)
-- **范式**：`table_code`（1~4 位小写 ASCII 字母形码/定长码）
-- **魔数**：ASCII `imscwubi`（`0x00..0x07`）
+- **源码**：[`src/lib/formats/mswb-lex.ts`](../../src/lib/formats/mswb-lex.ts)
+- **魔数**：`0x00..0x07` = ASCII `imscwubi`
 
-### 二进制布局
+### 二进制结构
 
-| 偏移 | 长度 | 说明 |
-|---|---|---|
-| `0x00` | 8B | 魔数 `imscwubi` |
-| `0x0C` | 4B | 索引表起始偏移（固定 `0x40`） |
-| `0x10` | 4B | 词条区起始偏移（固定 `0xA8`） |
-| `0x14` | 4B | 文件总字节数 `fileSize` |
-| `0x40..0xA7` | 104B | **26 个 uint32**：首字母 `'a'..'z'` 区块相对 `0xA8` 的**字节偏移量** |
-| `0xA8..EOF` | 变长 | 词条序列，按编码升序排列 |
+| 偏移 | 长度 | 字段 | 说明 |
+|---|---|---|---|
+| `0x00` | 8B | `magic` | ASCII `imscwubi` |
+| `0x0C` | 4B | `idxStart` | 固定 `0x40` |
+| `0x10` | 4B | `entryStart` | 固定 `0xA8` |
+| `0x14` | 4B | `fileSize` | 文件总字节数 |
+| `0x40..0xA7` | 104B | `letterOffsets[26]` | **26 个 uint32：首字母 `'a'..'z'` 区块相对 `0xA8` 的字节偏移量** |
+| `0xA8..EOF` | 变长 | `entries[]` | 必须按编码升序排列 |
 
-每条词条记录布局：
-- `uint16 totalLen`（整条记录字节数，含末尾 2B `0x0000`）
-- `uint16 priority`（**倒序优先级：数值越小越靠前**）
-- `uint16 codeLen`（1~4）
-- `byte[8] codeRaw`（UTF-16LE 编码字符，不足 4 字符补 0）
-- `byte[totalLen - 16] word`（UTF-16LE 词面）
-- `uint16 0x0000` 结尾终止符
+单条词条记录：
 
-### 已知坑点（曾踩过的历史 Bug）
+```text
+[uint16 totalLen] [uint16 priority] [uint16 codeLen (1..4)]
+[byte[8] codeUtf16Le] [byte[totalLen - 16] wordUtf16Le] [uint16 0x0000]
+```
 
-1. **`0x40..0xA7` 索引表不是词条数**：早期社区部分代码（含旧版 `rose`）误写成首字母累计词条个数，会导致 Windows 微软五笔查表错位。经对照 `wubi-lex` (`lib/wubi/lexFile.aardio`) 确认必须写**相对 `0xA8` 的字节偏移**，且空字母桶沿用后续偏移。
-2. **倒序优先级语义**：例如「的」约 `3916`、「中国」约 `10938`、低频垫底约 `60000`。导入时需同时保存 `weightHint` 并将 `65535 - priority` 映射为通用正序 `frequency`；导出提供三种模式：`invertFreq`（对数反演到 `[4000, 60000]`）、`byOrder`（同码顺位递增）、`preserveRaw`（保留原 `.lex` 优先级）。
-3. **编码硬限制**：严格仅允许 `1..4` 位 `[a-z]`，导出前由 `preflight.ts` 自动拦截超长或拼音编码。
+### 关键坑点
+
+1. **`0x40..0xA7` 是字节偏移量，不是词条数量**：早期社区实现曾误写为各字母词条个数，导致 Windows 查词错位。经核对 [aardio/wubi-lex · `lexFile.aardio`](https://github.com/aardio/wubi-lex/blob/master/lib/wubi/lexFile.aardio)，必须记录每个首字母块相对 `0xA8` 的字节偏移，无词条的字母沿用下一有效偏移。
+2. **倒序 `priority`（越小越靠前）**：实测常见值如「的」`3916`、「中国」`10938`、低频垫底 `60000`。导入时保存 `weightHint` 并将 `65535 - priority` 换算为通用正序 `frequency`；导出支持 `invertFreq`（对数反演到 `[4000, 60000]`）、`byOrder`（同码顺位递增）与 `preserveRaw`（无损保留原优先级）。
+3. **严格 1~4 位小写字母**：超长编码、大写或空格拼音会被 Windows 拒收或截断，`dictx` 导出前自动由 `preflight.ts` 拦截提示一键转五笔 4 码或双拼 4 码。
 
 ---
 
 ## 2. 微软自定义短语（`msudp`）
 
-- **状态**：已支持导入 + 导出
-- **扩展名**：`.dat`（部分导出版本亦用 `.lex`，如 `ChsPinyinUDP.lex`）
-- **实现**：[`src/lib/formats/msudp.ts`](../../src/lib/formats/msudp.ts)
-- **范式**：`phrase_trigger`（短语触发码 + `1..9` 候选坑位）
-- **魔数**：ASCII `mschxudp`（`0x00..0x07`）
+- **源码**：[`src/lib/formats/msudp.ts`](../../src/lib/formats/msudp.ts)
+- **魔数**：`0x00..0x07` = ASCII `mschxudp`
 
-### 二进制布局
+### 二进制结构
 
-- `0x10`: `uint32 offsetStart`（相对偏移表起始位置）
-- `0x14`: `uint32 entryStart`（词条数据区起始位置）
+- `0x10`: `uint32 offsetStart`（相对偏移表起始）
+- `0x14`: `uint32 entryStart`（词条数据起始）
 - `0x18`: `uint32 entryEnd`
-- `0x1C`: `uint32 count`（总词条数）
-- 每条记录头部含 `uint8 rank`（候选位 `1..9`）与 `uint32 msStamp`（相对 `2000-01-01` 秒数，加 `946684800` 得 Unix 时间戳），随后紧跟以 `\0\0` 结尾的 UTF-16LE `code` 与 `word`。
+- `0x1C`: `uint32 count`
+- 每条词条含 `uint8 rank`（候选位 `1..9`）、`uint32 msStamp`（相对 `2000-01-01` 秒数，加 `946684800` 得 Unix 时间戳），后接 `\0\0` 终止的 UTF-16LE `code` 与 `word`。
 
-### 关键细节
+### 关键细节与坑点
 
-- 支持**多行短语**（`\n` / `\r\n`）。
-- 同一触发码若有相同 `rank`，微软输入法会互相覆盖；导出默认开启 `autoRank`，先按 `rank` 升序 + `frequency` 降序排序，再顺延分配 `1..9` 坑位。
-- 触发码通常为无分隔纯字母（连写拼音如 `zhongguo` 或自定义缩写），导入时对纯汉字+纯字母组合自动打标 `compact_pinyin`，方便转 Rime / `.scel` 时触发智能音节切分。
+- **支持多行短语**：`word` 内可包含换行符，导出给单行格式（如 Rime / 多多）前会由 `preflight.ts` 提醒。
+- **同码 `rank` 防覆盖**：同编码相同 `rank` 在微软输入法中后者会覆盖前者；导出默认开启 `autoRank`，按 `rank` 升序 + `frequency` 降序排好后顺延分配 `1..9`。
+- **连写拼音识别**：导入纯汉字 + 纯字母触发码时自动打标 `compact_pinyin`，转 Rime / `.scel` 时可一键还原音节切分。
 
 ---
 
 ## 3. 微软拼音自学习词汇（`mspy_udl`）
 
+- **源码**：[`src/lib/formats/mspy-udl.ts`](../../src/lib/formats/mspy-udl.ts)
 - **状态**：已支持导入；**规划补齐导出**
-- **扩展名**：`.dat`（系统路径 `ChsPinyinUDL.dat`）
-- **实现**：[`src/lib/formats/mspy-udl.ts`](../../src/lib/formats/mspy-udl.ts)
-- **范式**：`user_memory`（音节拼音）
 
-### 二进制布局
+### 二进制结构
 
 - `0x0C`: `uint32 count`
-- `0x2400` 起为定长 **60 字节**槽位：
-  - `slot[10]`: `wordLen`（1~12 汉字）
+- `0x2400` 起为固定 **60 字节**槽位：
+  - `slot[10]`: `wordLen`（1~12 字）
   - `slot[12 .. 12 + wordLen * 2]`: UTF-16LE 词面
-  - 其后为 `wordLen` 个 `uint16` 拼音下标（查内部 410+ `MSPY_PINYIN_LIST` 音节表）
+  - 紧随其后为 `wordLen` 个 `uint16` 拼音表下标（查 `MSPY_PINYIN_LIST`）
 
-### 规划与坑点
+### 规划导出注意事项
 
-- **补齐导出参考**：`imewlconverter` 已实现 `Win10MsPinyinSelfStudyExporter`（`src/ImeWlConverter.Formats/Win10MsSelfStudy/`）。
-- **音节陷阱**：参照 `imewlconverter` commit `dea5ada`，导出时必须将 `lve`/`nve` 映射为 `lue`/`nue`，否则音节查表失败。
-- 词条字数上限为 12 字（单槽 60B 物理上限），超长词条需跳过并在预检中提示。
+- 参考 [studyzy/imewlconverter · `Win10MsPinyinSelfStudyExporter.cs`](https://github.com/studyzy/imewlconverter/blob/master/src/ImeWlConverter.Formats/Win10MsSelfStudy/Win10MsPinyinSelfStudyExporter.cs)。
+- 必须按 [`commit dea5ada`](https://github.com/studyzy/imewlconverter/commit/dea5ada) 将 `lve`/`nve` 映射为 `lue`/`nue`，且跳过长度 `> 12` 字的词条（单槽 60B 物理上限）。
 
 ---
 
 ## 参考资料与社区讨论
 
-- 五笔词库助手（`imscwubi` `.lex` 规范最权威实现）：https://github.com/aardio/wubi-lex（`lib/wubi/lexFile.aardio`）
-- `imewlconverter` Win10 微软拼音 / 五笔 Wiki：
-  - https://github.com/studyzy/imewlconverter/wiki/Win10Ms_Pinyin
-  - https://github.com/studyzy/imewlconverter/wiki/Win10Ms_Wubi
-- 相关 Issues：
-  - `studyzy/imewlconverter#40`（区分自学习词汇与自定义短语）
-  - `studyzy/imewlconverter#137`, `#185`, `#440`（微软自定义短语容量、候位与 `.lex` 兼容）
-  - `studyzy/imewlconverter#421`（微软拼音自学习词汇导入导出边界）
-- `rose` 微软格式参考：`D:\Code\dictionary\rose\format\mswb_lex`、`msudp`
+- [aardio/wubi-lex · `lib/wubi/lexFile.aardio`（`imscwubi` 权威参考实现）](https://github.com/aardio/wubi-lex/blob/master/lib/wubi/lexFile.aardio)
+- [nopdan/rose · `format/mswb_lex`](https://github.com/nopdan/rose/tree/main/format/mswb_lex) · [`format/msudp`](https://github.com/nopdan/rose/tree/main/format/msudp) · [`format/mspy_udl`](https://github.com/nopdan/rose/tree/main/format/mspy_udl)
+- [studyzy/imewlconverter Wiki · Win10Ms_Pinyin](https://github.com/studyzy/imewlconverter/wiki/Win10Ms_Pinyin) · [Win10Ms_Wubi](https://github.com/studyzy/imewlconverter/wiki/Win10Ms_Wubi)
+- 相关 Issues 与提交：
+  - [studyzy/imewlconverter#40（区分自学习词汇与自定义短语）](https://github.com/studyzy/imewlconverter/issues/40)
+  - [studyzy/imewlconverter#137](https://github.com/studyzy/imewlconverter/issues/137) / [#185](https://github.com/studyzy/imewlconverter/issues/185) / [#440（自定义短语容量、候位与 `.lex` 兼容）](https://github.com/studyzy/imewlconverter/issues/440)
+  - [studyzy/imewlconverter#421（微软拼音自学习词汇导入边界）](https://github.com/studyzy/imewlconverter/issues/421)
+  - [studyzy/imewlconverter commit `dea5ada`（`lve/nve` → `lue/nue`）](https://github.com/studyzy/imewlconverter/commit/dea5ada)

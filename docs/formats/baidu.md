@@ -1,75 +1,77 @@
 # 百度输入法家族格式规范
 
-覆盖百度拼音 PC/手机分类词库（`.bdict` / `.bcd`）、加密备份（`.bin`）、手机自定义五笔方案（`.def`）以及百度 PC/手机文本格式。
+覆盖百度输入法 PC 端与手机端的 6 种二进制与文本格式。
+
+## 一眼区分：百度家族 6 种格式对比
+
+| 格式 ID | 名称 | 扩展名 | 形态 | 编码机制 | 逻辑分区 / 特性 | 导入 / 导出 | 何时选用 |
+|---|---|---|---|---|---|:-:|---|
+| `bdict` | 百度分类词库（PC） | `.bdict` | 二进制 | 24 声母 + 34 韵母双字节表 | `main` / `english` / `mixed` | ✅ / ❌ | 解析 PC 端下载的分类词库 |
+| `bcd` | 百度分类词库（手机） | `.bcd` | 二进制 | 同 `bdict`（`0x350` 固定头） | `main` / `english` / `mixed` | ✅ / 🚧规划 | 手机端大词库导入（避免 txt 截断） |
+| `baidu_bak` | 百度输入法词库备份 | `.bin` | 二进制 | 变体 Base64 + XOR 移位加密 | 用户记忆 | ✅ / ❌ | 提取百度 PC 个人词库加密备份 |
+| `def` | 百度手机自定义方案 | `.def` | 二进制 | ASCII 码（含 `=rank`）+ 首字母索引 | 形码/自定义方案 | ✅ / ✅ | 百度手机输入法挂接五笔/自定义方案 |
+| `baidu_txt` | 百度拼音文本 | `.txt` | 文本 | 撇号拼音（可选末尾 `'`） | 支持词频 | ✅ / ✅ | 百度 PC/手机文本导入导出 |
+| `baidu_shouji` | 百度手机码表 | `.txt` | 文本 | 形码 / 拼音文本 | 纯码表 | ✅ / ✅ | 百度手机自定义文本码表 |
 
 ---
 
 ## 1. 百度分类词库 PC（`bdict`）与手机（`bcd`）
 
-- **状态**：已支持导入（含中文/英文/混排三分区）；**`bcd` 规划补齐导出**
-- **扩展名**：`.bdict`（PC 端）、`.bcd`（手机端）
-- **实现**：[`src/lib/formats/baidu-bdict.ts`](../../src/lib/formats/baidu-bdict.ts)
-- **范式**：`slm_pinyin`（声母表 `SM_LIST` + 韵母表 `YM_LIST` 双字节音节索引）
+- **源码**：[`src/lib/formats/baidu-bdict.ts`](../../src/lib/formats/baidu-bdict.ts)
 - **魔数**：ASCII `biptbdct`
 
-### 二进制结构要点
+### 二进制结构
 
-- 头部固定区至 `0x350`（含词库名 `0x90`、作者 `0xD0`、示例 `0x110`、描述 `0x150`，均为 UTF-16LE）。
-- 词条区区分三种子块，由 `dictx` 完整保留为 `main`（纯中文）、`english`（纯英文）、`mixed`（中英混排）逻辑分区：
-  - 常规中文词条采用 `(shengmuIdx: uint8, yunmuIdx: uint8)` 音节对 + UTF-16LE 词面。
-  - 声母表 24 项（`c, d, b, f, ...`），韵母表 34 项（`uang, iang, ...`）。
+- `0x00..0x34F`：固定头部（`0x90` 词库名、`0xD0` 作者、`0x110` 示例、`0x150` 描述，UTF-16LE）。
+- `0x350..EOF`：词条区，支持 `main`（纯中文，`(shengmu: uint8, yunmu: uint8)` 音节对 + UTF-16LE 词面）、`english`（纯英文）与 `mixed`（中英混排）三分区无损保留。
 
-### 规划：`bcd` 导出（解决手机端导入限制）
+### `bcd` 导出规划（解决手机端 txt 截断痛点）
 
-- 参考 `studyzy/imewlconverter#432` 与 `BaiduBcdExporter.cs`：百度手机端直接导入大体积 `.txt` 词库经常被截断，导出为 `.bcd` 可绕过限制。
-- `.bcd` 头部固定 `0x350` 字节，无复杂校验区，仅需写常规词条区即可被手机百度直接识别，纯前端约 200 行即可实现。
-- `bdict`（PC 端）因含额外偏移索引与未知校验区，继续保持只读导入。
+- 参考 [studyzy/imewlconverter#432](https://github.com/studyzy/imewlconverter/issues/432) 与 [`BaiduBcdExporter.cs`](https://github.com/studyzy/imewlconverter/blob/master/src/ImeWlConverter.Formats/BaiduBcd/BaiduBcdExporter.cs)：手机百度直接导入上万条 `.txt` 经常被截断，导出 `.bcd` 只需写 `0x350` 固定头 + 常规词条区（无未知校验区），纯前端 ~200 行即可补齐双向支持。
+- PC 端 `bdict` 含额外内部偏移索引与未公开校验区，保持只读解析。
 
 ---
 
-## 2. 百度输入法个人词库加密备份（`baidu_bak`）
+## 2. 百度输入法加密备份（`baidu_bak`）
 
-- **状态**：已支持导入（只读）
-- **扩展名**：`.bin`
-- **实现**：[`src/lib/formats/baidu-bak.ts`](../../src/lib/formats/baidu-bak.ts)
-- **范式**：`user_memory`
-
-### 解密算法（已验证）
-
-每行密文按自定义 64 字符码表 `qogjOuCRNkfil5p4SQ3LAmxGKZTdesvB6z_YPahMI9t80rJyHW1DEwFbc7nUVX2-` 做变体 Base64 解包（末尾 2B 为余数标记与 `0x00`），随后按 4 字节小端 chunk 与常量 `MASK = 0x2d382324` 异或并循环左移 3 位，解出 UTF-16LE 词条明文。
+- **源码**：[`src/lib/formats/baidu-bak.ts`](../../src/lib/formats/baidu-bak.ts)
+- **解密链**：
+  1. 按自定义 64 字符表 `qogjOuCRNkfil5p4SQ3LAmxGKZTdesvB6z_YPahMI9t80rJyHW1DEwFbc7nUVX2-` 做变体 Base64 解码（末尾 2B 为余数标记与 `0x00`）。
+  2. 每 4B 小端 `uint32` 与 `MASK = 0x2d382324` 异或后循环左移 3 位，还原 UTF-16LE 明文词条。
 
 ---
 
 ## 3. 百度手机自定义方案（`def`）
 
-- **状态**：已支持导入 + 导出
-- **扩展名**：`.def`
-- **实现**：[`src/lib/formats/baidu-def.ts`](../../src/lib/formats/baidu-def.ts)
-- **范式**：`table_code`（五笔 / 形码方案）
-
-### 二进制结构要点
-
-- 字节 `0x00` 记录实际最大编码长度 `maxCodeLen`；`0x01..0x6C` 含首字母索引表；`0x6D` 起为词条区。
-- 每条记录：`uint8 codeLen` + `uint8 wordSize`（含 2B 头部）+ ASCII `code`（支持 `code=rank` 表达同码候位）+ UTF-16LE `word` + 6B 尾部填充。
-- **硬限制**：`codeLen <= 255`、`wordBytes + 2 <= 255`、编码首字节须在 `0x60..0x7a` 范围内（`a..z` 及 `` ` ``），记录按编码升序排列。
+- **源码**：[`src/lib/formats/baidu-def.ts`](../../src/lib/formats/baidu-def.ts)
+- **二进制要点**：
+  - 字节 `0x00` 写入实际最大编码长度 `maxCodeLen`；`0x01..0x6C` 为首字母偏移索引表；`0x6D` 起为词条区。
+  - 每条记录：`uint8 codeLen` + `uint8 wordSize` + ASCII `code`（支持 `code=rank`）+ UTF-16LE `word` + 6B 尾部填充。
+  - 硬限制：`codeLen <= 255`、`wordBytes + 2 <= 255`、首字节范围 `0x60..0x7a`（`` ` `` 与 `a..z`），记录须按编码升序排列。
 
 ---
 
-## 4. 百度拼音文本（`baidu_txt`）与百度手机码表（`baidu_shouji`）
+## 4. 百度拼音文本（`baidu_txt`）与手机码表（`baidu_shouji`）
 
-- **状态**：已支持导入 + 导出
-- **扩展名**：`.txt`
-- **实现**：[`src/lib/formats/presets.ts`](../../src/lib/formats/presets.ts)
-- **行格式**：
-  - `baidu_txt`：`词条\tz'g'f'` 或 `zhong'guo'\t中国\t词频`（支持导出选项「拼音末尾附带撇号 `'`」对齐百度官方规范）。
-  - `baidu_shouji`：百度手机自定义文本码表 `编码 词条` 或 `词条 编码`。
+- **源码**：[`src/lib/formats/presets.ts`](../../src/lib/formats/presets.ts)
+
+### 文件样例
+
+```text
+# baidu_txt（支持导出勾选「末尾附带撇号 '」对齐百度官方规范）
+zhong'guo'	中国	98000
+shu'ru'fa'	输入法	85000
+
+# baidu_shouji（百度手机自定义文本码表）
+khlg 中国
+lwti 输入法
+```
 
 ---
 
 ## 参考资料与社区讨论
 
-- `imewlconverter` 百度 PC Wiki：https://github.com/studyzy/imewlconverter/wiki/Baidu_PC
-- 相关 Issues：
-  - `studyzy/imewlconverter#432`（百度手机 `bcd` 导出支持，避免 txt 截断）
-  - `imewlconverter` `BaiduBcdExporter.cs`（`src/ImeWlConverter.Formats/BaiduBcd/`）
-- `rose` 百度格式参考：`D:\Code\dictionary\rose\format\baidu_def`、`baidu_bdict`、`baidu_bak`
+- [studyzy/imewlconverter Wiki · Baidu_PC](https://github.com/studyzy/imewlconverter/wiki/Baidu_PC)
+- [studyzy/imewlconverter#432（百度手机 `bcd` 导出支持）](https://github.com/studyzy/imewlconverter/issues/432)
+- [studyzy/imewlconverter · `BaiduBcdExporter.cs`](https://github.com/studyzy/imewlconverter/blob/master/src/ImeWlConverter.Formats/BaiduBcd/BaiduBcdExporter.cs)
+- [nopdan/rose · `format/baidu_bdict`](https://github.com/nopdan/rose/tree/main/format/baidu_bdict) · [`format/baidu_bak`](https://github.com/nopdan/rose/tree/main/format/baidu_bak) · [`format/baidu_def`](https://github.com/nopdan/rose/tree/main/format/baidu_def)

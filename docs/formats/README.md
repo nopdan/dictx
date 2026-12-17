@@ -1,82 +1,68 @@
 # dictx 词库格式规范与维护知识库
 
-本目录按**输入法生态 / 厂商**维护 `dictx` 全部词库格式的底层协议、边界坑点、实现映射与社区参考资料，作为 `src/lib/formats/` 与 `specs.ts` 的唯一长期知识源。
+本目录按**输入法生态 / 厂商**独立维护 `dictx` 全部词库格式的底层协议、文件样例、易混区分、已知坑点与上游参考链接。
 
-> 页面实时能力矩阵由 [`src/lib/formats/specs.ts`](../../src/lib/formats/specs.ts) 自动渲染（访问 `/formats`）。修改任意格式的读写语义、默认编码、排序权重或限制时，请同步更新对应的生态文档与 `specs.ts`。
+> 实时渲染的交互式能力矩阵位于应用内 `/formats` 页面，由 [`src/lib/formats/specs.ts`](../../src/lib/formats/specs.ts) 驱动。修改任何格式实现时，请同步更新对应的生态文档与 `specs.ts`。
 
-## 文档目录（按输入法生态分组）
+## 按生态快速导航（11 份专题）
 
-| 文档 | 覆盖生态 | 已支持格式数 | 规划/调研中 |
-|---|---|---:|---|
-| [rime.md](rime.md) | Rime / 中州韵 / 小狼毫 / 鼠须管 / 同文 / 仓 | 5（+短语预置） | — |
-| [microsoft.md](microsoft.md) | Windows 微软五笔 / 微软拼音短语 / 微软自学习 | 3 | `mspy_udl` 导出 |
-| [sogou.md](sogou.md) | 搜狗拼音（细胞 / 备份 / 文本 / 用户自定义短语） | 4 | — |
-| [baidu.md](baidu.md) | 百度拼音（PC / 手机 / 加密备份 / 自定义方案） | 6 | `bcd` 导出 |
-| [qq.md](qq.md) | QQ 拼音（细胞 / 分类 / 文本 / 自定义短语） | 3 | `qqdy` |
-| [linux-fcitx.md](linux-fcitx.md) | Linux Fcitx4 / Fcitx5 / LibIME | 2 | `libimebin`、`libime` 权重修正 |
-| [mobile-apple.md](mobile-apple.md) | Gboard / Apple plist / 谷歌拼音 / 落格 | 3 | `gboardbin`、`logcg` |
-| [shape-legacy.md](shape-legacy.md) | 多多 / 极点 / 小小 / 冰凌 / 拼音加加 / 紫光 / 卡饭 | 9 | — |
-| [generic.md](generic.md) | 纯词组 / CSV / JSON / 自定义纯文本模板 | 4 | — |
-| [emerging.md](emerging.md) | 新兴输入法调研（微信 WeType / 豆包 / 水杉 / 手心 / 讯飞 / 闭环评估） | 0 | `doubao`、`wetype`、`sspy`、`sxpy`、`ifly` |
+| 专题文档 | 覆盖生态 | 已支持 | 规划 / 升级中 | 核心特征 |
+|---|---|---:|---|---|
+| [rime.md](rime.md) | Rime（小狼毫 / 鼠须管 / 中州韵 / 同文 / 仓） | 5 | — | YAML 头 + Tab 正文、UserDb 衰减墓碑、WASM 反编译 |
+| [microsoft.md](microsoft.md) | Windows 微软五笔 / 微软拼音 | 3 | `mspy_udl` 导出 | 魔数区分 `.lex`/`.dat`、倒序优先级、`1..9` 坑位 |
+| [sogou.md](sogou.md) | 搜狗拼音 | 4 | — | `.scel` 三分区 + 魔改 MD5、`code,rank=word` 短语 |
+| [baidu.md](baidu.md) | 百度拼音（PC / 手机） | 6 | `bcd` 导出 | 声韵母双字节表、变体 Base64 备份、`.def` 首字母索引 |
+| [qq.md](qq.md) | QQ 拼音 | 3 | `qqdy` | `.qcel` 同构 `.scel`、zlib `.qpyd`、`code=rank,word` 短语 |
+| [linux-fcitx.md](linux-fcitx.md) | Linux Fcitx4 / Fcitx5 / LibIME | 2 | `libimebin`、[#436](https://github.com/studyzy/imewlconverter/issues/436) 权重 | 对数浮点权重、`lve/nve`、无 BOM、Zstd Trie |
+| [mobile-apple.md](mobile-apple.md) | Gboard / Apple / 谷歌 / 落格 | 3 | `gboardbin`、`logcg` | 逐条 `locale`、XML plist 去重、落格倒序权重 |
+| [shape-tables.md](shape-tables.md) | 形码工具（多多 / 极点 / 小小 / 冰凌） | 5 | — | 同码同行合并 vs 单行词码、`[DATA]` 方案头 |
+| [legacy-pinyin.md](legacy-pinyin.md) | 经典与小众拼音（加加 / 紫光 / 卡饭） | 4 | — | 等号语法、分页 `.uwl`、卡饭备份 `.dict` |
+| [generic.md](generic.md) | 通用交换与自定义模板 | 4 | — | 纯词表、RFC CSV、JSON、可视化行模板 |
+| [emerging.md](emerging.md) | 新兴输入法调研（豆包 / 微信 / 水杉 / 手心 / 讯飞） | 0 | `doubao`、`wetype` 等 | `usr.dat` 变长容器、LevelDB 目录/ZIP、闭环评估 |
 
-> 注：以上合计精确对应 [`src/lib/formats/registry.ts`](../../src/lib/formats/registry.ts) 中已注册的 **39 种格式**（`rime_phrase` 为 `custom_text` 内置预置模板）。
+> 合计精确对应 [`src/lib/formats/registry.ts`](../../src/lib/formats/registry.ts) 中已注册的 **39 种格式**（`rime_phrase` 为 `custom_text` 内置预置模板）。
 
-## 39 种已支持格式速查
+## 跨生态核心差异速查（最易踩坑的 3 个维度）
 
-| 生态 | 格式 ID | 名称 | 扩展名 | 导入 | 导出 | 实现文件 |
-|---|---|---|---|:-:|:-:|---|
-| Rime | `rime_pinyin` | Rime 拼音词库 | `.dict.yaml` | ✅ | ✅ | [`rime.ts`](../../src/lib/formats/rime.ts) |
-| Rime | `rime_wubi` | Rime 五笔/形码词库 | `.dict.yaml` | ✅ | ✅ | [`rime.ts`](../../src/lib/formats/rime.ts) |
-| Rime | `rime_userdb` | Rime 用户词典 (UserDb) | `.userdb.txt` | ✅ | ✅ | [`rime-userdb.ts`](../../src/lib/formats/rime-userdb.ts) |
-| Rime | `rime_table_pinyin` | Rime 二进制表（拼音） | `.table.bin` | ✅ | — | [`rime-table.ts`](../../src/lib/formats/rime-table.ts) |
-| Rime | `rime_table_wubi` | Rime 二进制表（五笔/形码） | `.table.bin` | ✅ | — | [`rime-table.ts`](../../src/lib/formats/rime-table.ts) |
-| 微软 | `mswb_lex` | 微软五笔词典 | `.lex` | ✅ | ✅ | [`mswb-lex.ts`](../../src/lib/formats/mswb-lex.ts) |
-| 微软 | `msudp` | 微软自定义短语 | `.dat` | ✅ | ✅ | [`msudp.ts`](../../src/lib/formats/msudp.ts) |
-| 微软 | `mspy_udl` | 微软拼音自学习词汇 | `.dat` | ✅ | — | [`mspy-udl.ts`](../../src/lib/formats/mspy-udl.ts) |
-| 搜狗 | `scel` | 搜狗细胞词库 | `.scel` | ✅ | ✅ | [`scel.ts`](../../src/lib/formats/scel.ts) |
-| 搜狗 | `sogou_bak` | 搜狗拼音备份 | `.bin` | ✅ | — | [`sogou-bak.ts`](../../src/lib/formats/sogou-bak.ts) |
-| 搜狗 | `sogou_txt` | 搜狗拼音文本 | `.txt` | ✅ | ✅ | [`presets.ts`](../../src/lib/formats/presets.ts) |
-| 搜狗 | `user_phrase` | 用户自定义短语 | `.txt` | ✅ | ✅ | [`presets.ts`](../../src/lib/formats/presets.ts) |
-| 百度 | `bdict` | 百度分类词库 | `.bdict` | ✅ | — | [`baidu-bdict.ts`](../../src/lib/formats/baidu-bdict.ts) |
-| 百度 | `bcd` | 百度分类词库（手机） | `.bcd` | ✅ | — | [`baidu-bdict.ts`](../../src/lib/formats/baidu-bdict.ts) |
-| 百度 | `baidu_bak` | 百度输入法词库备份 | `.bin` | ✅ | — | [`baidu-bak.ts`](../../src/lib/formats/baidu-bak.ts) |
-| 百度 | `def` | 百度手机自定义方案 | `.def` | ✅ | ✅ | [`baidu-def.ts`](../../src/lib/formats/baidu-def.ts) |
-| 百度 | `baidu_txt` | 百度拼音文本 | `.txt` | ✅ | ✅ | [`presets.ts`](../../src/lib/formats/presets.ts) |
-| 百度 | `baidu_shouji` | 百度手机码表 | `.txt` | ✅ | ✅ | [`presets.ts`](../../src/lib/formats/presets.ts) |
-| QQ | `qcel` | QQ 拼音细胞词库 | `.qcel` | ✅ | ✅ | [`scel.ts`](../../src/lib/formats/scel.ts) |
-| QQ | `qpyd` | QQ 拼音分类词库 | `.qpyd` | ✅ | — | [`qq-qpyd.ts`](../../src/lib/formats/qq-qpyd.ts) |
-| QQ | `qq_txt` | QQ 拼音文本 | `.txt` | ✅ | ✅ | [`presets.ts`](../../src/lib/formats/presets.ts) |
-| Fcitx | `libime` | Fcitx5 / LibIME 拼音 | `.txt` | ✅ | ✅ | [`libime.ts`](../../src/lib/formats/libime.ts) |
-| Fcitx | `fcitx4_mb` | Fcitx4 码表二进制 | `.mb` | ✅ | — | [`mb.ts`](../../src/lib/formats/mb.ts) |
-| 移动/Apple | `gboard` | Gboard 个人字典 | `.zip` | ✅ | ✅ | [`gboard.ts`](../../src/lib/formats/gboard.ts) |
-| 移动/Apple | `mac_plist` | Apple 文本替换 (plist) | `.plist` | ✅ | ✅ | [`mac-plist.ts`](../../src/lib/formats/mac-plist.ts) |
-| 移动/Apple | `google_txt` | 谷歌拼音文本 | `.txt` | ✅ | ✅ | [`presets.ts`](../../src/lib/formats/presets.ts) |
-| 形码/经典 | `duoduo` | 多多生成器码表 | `.txt` | ✅ | ✅ | [`presets.ts`](../../src/lib/formats/presets.ts) |
-| 形码/经典 | `jidian` | 极点码表 | `.txt` | ✅ | ✅ | [`presets.ts`](../../src/lib/formats/presets.ts) |
-| 形码/经典 | `jidian_mb` | 极点码表二进制 | `.mb` | ✅ | — | [`mb.ts`](../../src/lib/formats/mb.ts) |
-| 形码/经典 | `xiaoxiao` | 小小输入法码表 | `.txt` | ✅ | ✅ | [`presets.ts`](../../src/lib/formats/presets.ts) |
-| 形码/经典 | `bingling` | 冰凌五笔码表 | `.txt` | ✅ | ✅ | [`presets.ts`](../../src/lib/formats/presets.ts) |
-| 形码/经典 | `jiajia` | 拼音加加 | `.txt` | ✅ | ✅ | [`jiajia.ts`](../../src/lib/formats/jiajia.ts) |
-| 形码/经典 | `uwl` | 紫光华宇拼音词库 | `.uwl` | ✅ | — | [`ziguang-uwl.ts`](../../src/lib/formats/ziguang-uwl.ts) |
-| 形码/经典 | `kafan_wubi_bak` | 卡饭五笔备份 | `.dict` | ✅ | — | [`kafan.ts`](../../src/lib/formats/kafan.ts) |
-| 形码/经典 | `kafan_pinyin_bak` | 卡饭拼音备份 | `.dict` | ✅ | — | [`kafan.ts`](../../src/lib/formats/kafan.ts) |
-| 通用 | `words` | 纯词组 | `.txt` | ✅ | ✅ | [`presets.ts`](../../src/lib/formats/presets.ts) |
-| 通用 | `csv` | CSV 表格 | `.csv` | ✅ | ✅ | [`presets.ts`](../../src/lib/formats/presets.ts) |
-| 通用 | `json` | JSON 数据 | `.json` | ✅ | ✅ | [`presets.ts`](../../src/lib/formats/presets.ts) |
-| 通用 | `custom_text` | 自定义纯文本 / 模板 | `.txt`, `.tsv` | ✅ | ✅ | [`custom-text.ts`](../../src/lib/formats/custom-text.ts) |
+### 1. 排序与权重方向（切忌直接透传原始数值）
 
-## 新增 / 修改格式维护检查清单
+| 权重机制 | 含义 | 代表格式 | 典型数值示例 |
+|---|---|---|---|
+| **正序词频**（越大越前） | 上屏次数 / 语料频次 | `scel`、`qcel`、`rime_pinyin`、`google_txt`、`baidu_txt` | `98000` > `54000` > `100` |
+| **倒序优先级**（越小越前） | 引擎内部排位权值 | `mswb_lex`、`logcg`（规划） | `mswb_lex`: `3916` 优先于 `60000`；`logcg`: `0` 最高 |
+| **候选坑位 `rank`**（1 优先） | 指定词条落在第几位候选 | `msudp`（`1..9`）、`user_phrase`、`qqdy`（规划）、`def`（`=rank`） | `1`（首选）> `2`（次选） |
+| **对数浮点得分** | 叠加到语言模型的 log 分数 | `libime`、`libimebin`（规划） | `-6.0 ~ +6.0`（`0.0` 为基准，不能写大整数！） |
+| **次数 + 衰减 + 时间** | 动态用户记忆快照 | `rime_userdb`（`c/d/t`）、`wetype`（规划） | `c=12 d=0.85 t=1024`（`c<=0` 为已删除墓碑） |
+| **文件行序** | 无权重字段，按行序决定 | `gboard`、`mac_plist`、`jidian`（同行顺位） | 先出现者靠前 |
 
-1. **契约先行**：在 [`src/lib/formats/specs.ts`](../../src/lib/formats/specs.ts) 补全 `FormatSpec`（`paradigm`、`codeSpec`、`orderSpec`、`ioDefaults`、`sections`、`capabilities`），让格式联动（`format-link.ts`）、导出前体检（`preflight.ts`）和 `/formats` 页面自动感知。
-2. **明确排序与权重方向**：务必核实是「正序词频（越大越前）」、「倒序优先级（越小越前，如 `mswb_lex` / `logcg`）」、「候选坑位 `rank`（1 优先）」还是「对数浮点权重（如 `libime`）」，绝不把原始整数词频直接写入异构引擎。
-3. **核对 `ü` 音节规范**：区分使用 `lue/nue`（搜狗 `.scel` 413 音节表、微软自学习 `mspy_udl`）还是 `lve/nve`（Fcitx5 `libime`、`sgpybin`）。
-4. **补充回归测试**：在 [`tests/formats.test.ts`](../../tests/formats.test.ts) 中加入二进制/文本 Round-Trip 校验（含边界字段、魔数、校验和或真实样本断言）。
-5. **同步知识库文档**：在本目录对应的生态文档中记录文件头、偏移、坑点以及上游参考链接/Issue。
+### 2. `ü` 音节表示规范差异
 
-## 核心上游参考项目
+| 规范 | 写法 | 代表格式 |
+|---|---|---|
+| **`lue` / `nue`** | `ü` 在 `l/n` 后按官方表写 `u`（或需转换） | `scel`、`qcel`、`mspy_udl`（见 [`dea5ada`](https://github.com/studyzy/imewlconverter/commit/dea5ada)）、`gboardbin`（见 [`4499eaf`](https://github.com/studyzy/imewlconverter/commit/4499eaf)） |
+| **`lve` / `nve`** | 统一用 `v` 区分 `u` 与 `ü` | `libime`、`sogou_bak` / `sgpybin`、`rime_pinyin`（常见方案） |
 
-- **深蓝词库转换 (`studyzy/imewlconverter`)**：https://github.com/studyzy/imewlconverter（Wiki：https://github.com/studyzy/imewlconverter/wiki）
-- **蔷薇词库转换 (`nopdan/rose`)**：https://github.com/nopdan/rose
-- **五笔词库助手 (`aardio/wubi-lex`)**：https://github.com/aardio/wubi-lex
-- **Rime 输入法引擎 (`rime/librime`)**：https://github.com/rime/librime
-- **Fcitx5 LibIME (`fcitx/libime`)**：https://github.com/fcitx/libime
+### 3. 常见同名/易混扩展名辨析
+
+| 扩展名 | 实际可能对应的不同格式 | 准确区分方法（`sniff` 依据） |
+|---|---|---|
+| `.dat` | `msudp`（微软短语） vs `mspy_udl`（微软自学习） vs `doubao`（豆包 `usr.dat`） | 看魔数：`mschxudp` 为短语；`0x2400` 定长 60B 槽位为自学习；64B 头 `DictIdUser=12001` 为豆包 |
+| `.lex` | `mswb_lex`（微软五笔） vs `msudp`（部分微软拼音短语也叫 `ChsPinyinUDP.lex`） | 看前 8B：`imscwubi` 为五笔词典，`mschxudp` 为自定义短语 |
+| `.bin` | `sogou_bak`（搜狗备份） vs `baidu_bak`（百度加密备份） vs `.table.bin`（Rime） | 看魔数：`SGPU` 为搜狗 v3；`Rime::Table/` 为 Rime；自定义 Base64 行为百度备份 |
+| `.mb` | `jidian_mb`（极点） vs `fcitx4_mb`（Fcitx4） | 看头字节与体积：极点数据区固定在 `0x1B620` 之后；Fcitx4 头部结构与前缀明显不同 |
+| `.ini` / `.txt` | `user_phrase`（搜狗 `码,位=词`） vs `qqdy`（QQ `码=位,词`） | 看 `=` 与 `,` 相对顺序（搜狗逗号在前，QQ 等号在前） |
+
+## 新增 / 维护格式检查清单
+
+1. **契约先行**：先在 [`src/lib/formats/specs.ts`](../../src/lib/formats/specs.ts) 补全 `FormatSpec`（范式、编码规则、排序机制、默认编码/换行、逻辑分区、只读原因）。
+2. **确认权重方向与 `ü` 规范**：严格对照上表，避免直接透传不兼容词频或音节表越界。
+3. **补齐测试**：在 [`tests/formats.test.ts`](../../tests/formats.test.ts) 增加导入/导出 Round-Trip 或真实样本回归断言。
+4. **同步文档**：在对应生态 `.md` 中补全「一眼对比表、真实样例、易混点、可点击上游链接」。
+
+## 核心上游参考仓库
+
+- [studyzy/imewlconverter（深蓝词库转换）](https://github.com/studyzy/imewlconverter) · [官方 Wiki](https://github.com/studyzy/imewlconverter/wiki) · [Issues](https://github.com/studyzy/imewlconverter/issues)
+- [nopdan/rose（蔷薇词库转换）](https://github.com/nopdan/rose)
+- [aardio/wubi-lex（五笔词库助手）](https://github.com/aardio/wubi-lex)
+- [rime/librime（Rime 输入法引擎）](https://github.com/rime/librime)
+- [fcitx/libime（Fcitx5 词库引擎）](https://github.com/fcitx/libime)
