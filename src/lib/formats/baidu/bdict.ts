@@ -20,7 +20,7 @@ export const baiduBdictFormat: FormatPlugin = {
     description: '百度拼音电脑端分类词库二进制格式 (.bdict，保留中文/英文/混排三分区)',
     spec: {
       paradigm: 'slm_pinyin',
-      codeSpec: { kind: 'syllable_pinyin', required: true, separator: "'", umlaut: 'v' },
+      codeSpec: { kind: 'syllable_pinyin', required: true, separator: "'", umlaut: 'u' },
       orderSpec: {
         mechanism: 'freq_desc',
         supportsFrequency: true,

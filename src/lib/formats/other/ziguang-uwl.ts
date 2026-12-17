@@ -2,69 +2,12 @@ import { createEntry, type DictEntry } from '../../core/types.ts';
 import { BinaryReader, decodeUtf16Le } from '../core/binary.ts';
 import type { FormatPlugin } from '../core/types.ts';
 
-const SM_LIST = [
-  '',
-  'b',
-  'c',
-  'ch',
-  'd',
-  'f',
-  'g',
-  'h',
-  'j',
-  'k',
-  'l',
-  'm',
-  'n',
-  'p',
-  'q',
-  'r',
-  's',
-  'sh',
-  't',
-  'w',
-  'x',
-  'y',
-  'z',
-  'zh',
-];
+const SM_LIST = ',b,c,ch,d,f,g,h,j,k,l,m,n,p,q,r,s,sh,t,w,x,y,z,zh'.split(',');
 
-const YM_LIST = [
-  'ang',
-  'a',
-  'ai',
-  'an',
-  'ang',
-  'ao',
-  'e',
-  'ei',
-  'en',
-  'eng',
-  'er',
-  'i',
-  'ia',
-  'ian',
-  'iang',
-  'iao',
-  'ie',
-  'in',
-  'ing',
-  'iong',
-  'iu',
-  'o',
-  'ong',
-  'ou',
-  'u',
-  'ua',
-  'uai',
-  'uan',
-  'uang',
-  'ue',
-  'ui',
-  'un',
-  'uo',
-  'v',
-];
+const YM_LIST = (
+  'ang a ai an ang ao e ei en eng er i ia ian iang iao ie in ing iong iu o ong ou u ua uai uan uang ' +
+  'ue ui un uo v'
+).split(' ');
 
 const gbkDecoder = new TextDecoder('gb18030');
 
@@ -82,7 +25,7 @@ export const ziguangUwlFormat: FormatPlugin = {
     description: '紫光华宇拼音二进制词库 (.uwl)',
     spec: {
       paradigm: 'slm_pinyin',
-      codeSpec: { kind: 'syllable_pinyin', required: true, separator: "'", umlaut: 'v' },
+      codeSpec: { kind: 'syllable_pinyin', required: true, separator: "'", umlaut: 'u' },
       orderSpec: {
         mechanism: 'freq_desc',
         supportsFrequency: true,

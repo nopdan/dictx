@@ -423,9 +423,17 @@ function formatPinyinSyllables(
 ): string[] {
   return syllables
     .map((raw) => {
-      let s = raw.trim().toLowerCase();
+      let s = raw.trim().toLowerCase().replaceAll('ü', 'v').replaceAll('u:', 'v');
       if (!s) return '';
-      s = umlaut === 'u' ? s.replace(/[üv]/g, 'u') : s.replace(/ü/g, 'v');
+      // lv / nv 在所有中文输入法词库中恒为 v（不能改成 lu / nu，否则与「路/怒」撞车）；
+      // 仅 üe 韵母（略/掠/虐）区分 lue/nue（搜狗/QQ/百度/豆包/Gboard/紫光）与 lve/nve（微软/LibIME/水杉）
+      if (umlaut === 'u') {
+        if (s === 'lve') s = 'lue';
+        else if (s === 'nve') s = 'nue';
+      } else {
+        if (s === 'lue') s = 'lve';
+        else if (s === 'nue') s = 'nve';
+      }
       if (style === 'initials') {
         return s[0] ?? '';
       }

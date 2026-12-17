@@ -15,33 +15,8 @@ const MARKER_DA_TRIE = encodeUtf8('DA-TRIE\0');
 const MARKER_FPT = encodeUtf8('FixedPhraseTable');
 const MARKER_P_TABLE = encodeUtf8('P-TABLE\0');
 
-/** Gboard PUA 声母反查表（byte 2） */
-const INITIAL_BY_BYTE: Record<number, string> = {
-  129: '',
-  130: 'b',
-  131: 'c',
-  132: 'ch',
-  133: 'd',
-  134: 'f',
-  135: 'g',
-  136: 'h',
-  137: 'j',
-  138: 'k',
-  139: 'l',
-  140: 'm',
-  141: 'n',
-  142: 'p',
-  143: 'q',
-  144: 'r',
-  145: 's',
-  146: 'sh',
-  147: 't',
-  148: 'w',
-  149: 'x',
-  150: 'y',
-  151: 'z',
-  152: 'zh',
-};
+/** Gboard PUA 声母反查表（byte 2：129..152 连续映射） */
+const INITIAL_LIST = ',b,c,ch,d,f,g,h,j,k,l,m,n,p,q,r,s,sh,t,w,x,y,z,zh'.split(',');
 
 /** Gboard PUA 韵母反查表（byte 3, c1 完整形式） */
 const FINAL_BY_BYTE: Record<number, string> = {
@@ -131,7 +106,7 @@ function decodeGboardPinyin(path: Uint8Array): string[] {
       i += 3;
       continue;
     }
-    const ini = INITIAL_BY_BYTE[iniByte];
+    const ini = INITIAL_LIST[iniByte - 129];
     const fin = FINAL_BY_BYTE[finByte];
     if (ini === undefined || fin === undefined) return result;
     let syl = ini + fin;

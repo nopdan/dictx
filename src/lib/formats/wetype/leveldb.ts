@@ -239,7 +239,9 @@ function normalizeWeTypePinyin(e: DictEntry): string {
     e.pinyin && e.pinyin.length > 0 ? e.pinyin.join(',') : e.code.trim().replaceAll(/[\s']+/g, ',');
   return raw
     .split(',')
-    .map((s) => s.trim())
+    .map((s) =>
+      s.trim().toLowerCase().replaceAll('ü', 'v').replaceAll('u:', 'v').replaceAll(/[1-5]/g, ''),
+    )
     .filter(Boolean)
     .join(',');
 }

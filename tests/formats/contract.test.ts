@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import {
+  type ConvertRunHelpers,
+  createDefaultConvertOptions,
+  createEntry,
+  runConvertPipeline,
+} from '../../src/lib/core/index.ts';
+import {
+  baiduBcdFormat,
   detectBestFormat,
   detectFormats,
+  fcitx5LibimeTxtFormat,
   getFormat,
   listFormats,
+  msPinyinUdlFormat,
+  qqQcelFormat,
+  sogouScelFormat,
 } from '../../src/lib/formats/index.ts';
+import { getPinyinAnnotator } from '../../src/lib/pinyin.ts';
 import { fixture } from './_helpers.ts';
 
 const EXPECTED_FORMAT_COUNT = 48;
@@ -117,5 +129,130 @@ describe('格式插件统一契约不变量（48 种格式）', () => {
         }
       }
     }
+  });
+
+  it('真实词库样本 ü/v/u 专项回归：lv/nv 恒保持 v，lue/nue 与 lve/nve 按目标格式无损互转', async () => {
+    // 1. 从真实客户端样本中提取典型词条：
+    //    - qq_qcel.qcel（lue/nue 阵营）：爱绿(ai'lv)、暗黑少女(an'hei'shao'nv)、大国战略(da'guo'zhan'lue)、反虐待(fan'nue'dai)
+    //    - ms_pinyin_udl.dat（lve/nve 阵营）：自虐狂(zi'nve'kuang)
+    //    - baidu_bcd.bcd（lue/nue 阵营）：采样频率(cai'yang'pin'lv)、战略规划(zhan'lue'gui'hua)
+    const qcelRows = await qqQcelFormat.import!(fixture('qq_qcel.qcel'));
+    const udlRows = await msPinyinUdlFormat.import!(fixture('ms_pinyin_udl.dat'));
+    const bcdRows = await baiduBcdFormat.import!(fixture('baidu_bcd.bcd'));
+
+    const pick = (rows: typeof qcelRows, word: string) => {
+      const found = rows.find((r) => r.word === word);
+      expect(found, `fixture should contain "${word}"`).toBeDefined();
+      return found!;
+    };
+
+    const realCases = [
+      pick(qcelRows, '爱绿'),
+      pick(qcelRows, '暗黑少女'),
+      pick(qcelRows, '大国战略'),
+      pick(qcelRows, '反虐待'),
+      pick(udlRows, '自虐狂'),
+      pick(bcdRows, '采样频率'),
+      pick(bcdRows, '战略规划'),
+    ];
+
+    // 验证真实样本原始读音
+    expect(realCases.find((r) => r.word === '爱绿')!.code).toBe("ai'lv");
+    expect(realCases.find((r) => r.word === '暗黑少女')!.code).toBe("an'hei'shao'nv");
+    expect(realCases.find((r) => r.word === '大国战略')!.code).toBe("da'guo'zhan'lue");
+    expect(realCases.find((r) => r.word === '自虐狂')!.code).toBe("zi'nve'kuang");
+
+    const pyFn = await getPinyinAnnotator();
+    const helpers: ConvertRunHelpers = {
+      loadCharset8105: async () => [],
+      loadCharTable: async () => [],
+      getShuangpinMap: () => undefined,
+      annotator: async (word, withTone) => pyFn(word, withTone),
+      getOpenCC: async () => (s) => s,
+    };
+
+    // 2. 经转换管线转向 sogou_scel（umlaut: 'u'）：lv/nv 绝不能错成 lu/nu，同时 nve -> nue
+    const toScelOpts = createDefaultConvertOptions('sogou_scel');
+    toScelOpts.reencode.mode = 'pinyin';
+    toScelOpts.reencode.pinyinScope = 'fillEmpty';
+    toScelOpts.reencode.pinyinUmlaut = 'auto';
+    const scelPipe = await runConvertPipeline(
+      [{ role: 'merge', rows: realCases }],
+      toScelOpts,
+      helpers,
+    );
+    const scelMap = new Map(scelPipe.rows.map((r) => [r.word, r.code]));
+    expect(scelMap.get('爱绿')).toBe("ai'lv");
+    expect(scelMap.get('暗黑少女')).toBe("an'hei'shao'nv");
+    expect(scelMap.get('采样频率')).toBe("cai'yang'pin'lv");
+    expect(scelMap.get('大国战略')).toBe("da'guo'zhan'lue");
+    expect(scelMap.get('反虐待')).toBe("fan'nue'dai");
+    expect(scelMap.get('自虐狂')).toBe("zi'nue'kuang");
+
+    // 2b. 用 pinyin-pro 真实覆盖重注（overwrite）验证 lü/nü/lüe/nüe -> lv/nv + lue/nue（不把 lv 破坏成 lu）
+    const overwriteToScelOpts = createDefaultConvertOptions('sogou_scel');
+    overwriteToScelOpts.reencode.mode = 'pinyin';
+    overwriteToScelOpts.reencode.pinyinScope = 'overwrite';
+    overwriteToScelOpts.reencode.pinyinUmlaut = 'auto';
+    const overwriteScel = await runConvertPipeline(
+      [
+        {
+          role: 'merge',
+          rows: [
+            createEntry('绿色'),
+            createEntry('女人'),
+            createEntry('策略'),
+            createEntry('虐待'),
+          ],
+        },
+      ],
+      overwriteToScelOpts,
+      helpers,
+    );
+    expect(overwriteScel.rows.map((r) => `${r.word}:${r.code}`)).toEqual([
+      "绿色:lv'se",
+      "女人:nv'ren",
+      "策略:ce'lue",
+      "虐待:nue'dai",
+    ]);
+
+    // 实际写出 .scel 并读回确认 0 丢词且读音完整
+    const scelOut = await sogouScelFormat.export!(scelPipe.rows);
+    expect(Array.from(scelOut.subarray(4, 8))).toEqual([0x44, 0x43, 0x53, 0x01]);
+    const scelBack = await sogouScelFormat.import!(scelOut);
+    expect(scelBack.length).toBe(realCases.length);
+    expect(scelBack.find((r) => r.word === '自虐狂')?.code).toBe("zi'nue'kuang");
+
+    // 3. 经转换管线转向 fcitx5_libime_txt（umlaut: 'v'）：lv/nv 恒为 v，同时 lue/nue -> lve/nve
+    const toLibimeOpts = createDefaultConvertOptions('fcitx5_libime_txt');
+    toLibimeOpts.reencode.mode = 'pinyin';
+    toLibimeOpts.reencode.pinyinScope = 'fillEmpty';
+    toLibimeOpts.reencode.pinyinUmlaut = 'auto';
+    const libimePipe = await runConvertPipeline(
+      [{ role: 'merge', rows: realCases }],
+      toLibimeOpts,
+      helpers,
+    );
+    const libimeMap = new Map(libimePipe.rows.map((r) => [r.word, r.code]));
+    expect(libimeMap.get('爱绿')).toBe("ai'lv");
+    expect(libimeMap.get('暗黑少女')).toBe("an'hei'shao'nv");
+    expect(libimeMap.get('大国战略')).toBe("da'guo'zhan'lve");
+    expect(libimeMap.get('反虐待')).toBe("fan'nve'dai");
+    expect(libimeMap.get('自虐狂')).toBe("zi'nve'kuang");
+    expect(libimeMap.get('战略规划')).toBe("zhan'lve'gui'hua");
+
+    const libimeBytes = await fcitx5LibimeTxtFormat.export!(libimePipe.rows);
+    const libimeBack = await fcitx5LibimeTxtFormat.import!(libimeBytes);
+    expect(libimeBack.length).toBe(realCases.length);
+    expect(libimeBack.find((r) => r.word === '大国战略')?.code).toBe("da'guo'zhan'lve");
+
+    // 4. 直接把 lue/nue 样本导入再导出为 ms_pinyin_udl（原生 lve/nve 表）确认不丢词
+    const udlOut = await msPinyinUdlFormat.export!(realCases);
+    const udlBack = await msPinyinUdlFormat.import!(udlOut);
+    const udlBackMap = new Map(udlBack.map((r) => [r.word, r.code]));
+    expect(udlBackMap.get('爱绿')).toBe("ai'lv");
+    expect(udlBackMap.get('大国战略')).toBe("da'guo'zhan'lve");
+    expect(udlBackMap.get('反虐待')).toBe("fan'nve'dai");
+    expect(udlBackMap.get('自虐狂')).toBe("zi'nve'kuang");
   });
 });

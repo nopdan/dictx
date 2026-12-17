@@ -208,15 +208,15 @@ const missingOptions = [
         </div>
 
         <div class="space-y-1">
-          <span class="text-[11.5px] text-slate-500">ü 的表示</span>
+          <span class="text-[11.5px] text-slate-500">üe 写法（lv / nv 恒为 v）</span>
           <SegmentedControl
-            ariaLabel="ü 的表示"
+            ariaLabel="üe 写法"
             size="sm"
             value={options.reencode.pinyinUmlaut}
             options={[
-              { value: 'auto', label: `跟随格式 (${link.resolvedUmlaut})` },
-              { value: 'v', label: 'v (lv / nv)' },
-              { value: 'u', label: 'u (lu / nu)' },
+              { value: 'auto', label: `跟随格式 (${link.resolvedUmlaut === 'u' ? 'lue/nue' : 'lve/nve'})` },
+              { value: 'v', label: 'lve / nve' },
+              { value: 'u', label: 'lue / nue' },
             ]}
             onChange={(v) => patchReencode({ pinyinUmlaut: v })}
           />

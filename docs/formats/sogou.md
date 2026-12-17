@@ -22,7 +22,7 @@
 
 - **源码**：[`src/lib/formats/sogou/scel.ts`](../../src/lib/formats/sogou/scel.ts) + 共享编解码器 [`src/lib/formats/core/codecs/scel-codec.ts`](../../src/lib/formats/core/codecs/scel-codec.ts)
 - **测试**：[`tests/formats/sogou.test.ts`](../../tests/formats/sogou.test.ts)（含真实样本 [`sogou_scel.scel`](../../tests/fixtures/sogou_scel.scel)）
-- **魔数**：`40 15 00 00 44 43 53 01`（ASCII `DCS\x01`，亦兼容 `0xD2 0x6D 0x53 0x01`）
+- **魔数**：`40 15 00 00 44 43 53 01`（官方词库头，兼容搜狗 Windows 与 Linux-NG 版；见 [nopdan/scel-maker#1](https://github.com/nopdan/scel-maker/pull/1)）；导入同时兼容 `40 15 00 00 D2 6D 53 01`（用户自定义词库头 / QQ `.qcel` 常用头）
 
 ### 二进制结构（三分区 + 元数据 + 魔改 MD5）
 
@@ -41,10 +41,11 @@
 
 ### 关键坑点
 
-1. **拼音表严格 413 项止于 `zuo`**：绝对不能在 `0x1540` 拼音表中额外写入 `A..Z`/`0..9`（超过 413 项会把主词库区挤出 `0x2628`，导致严格按 `0x2628` 或 `zuo` 截断的客户端及 QQ `.qcel` 解析彻底错位）。
-2. **`lve/nve → lue/nue`**：搜狗 413 音节表使用 `lue` / `nue`（见 [`commit dea5ada`](https://github.com/studyzy/imewlconverter/commit/dea5ada)），导出前自动归一化。
-3. **禁止表外音节静默落回 `0 ('a')`**：通过严格 `resolveSogouPinyinIndex` 校验，表外音节默认分流至原生短语区（或按导出选项跳过）。
-4. **二进制直出防 BOM 损坏**：参考 [studyzy/imewlconverter#433](https://github.com/studyzy/imewlconverter/issues/433)，`.scel` 直接以原始 `Uint8Array` 写出。
+1. **文件头魔数兼容 Linux-NG**：参考 [nopdan/scel-maker#1](https://github.com/nopdan/scel-maker/pull/1)，`D2 6D` 表示用户自定义词库、`44 43` 表示官方词库；`sogou_scel` 导出统一写出 `44 43 53 01` 以兼容搜狗输入法 Linux-NG 版且不影响 Windows 版。
+2. **拼音表严格 413 项止于 `zuo`**：绝对不能在 `0x1540` 拼音表中额外写入 `A..Z`/`0..9`（超过 413 项会把主词库区挤出 `0x2628`，导致严格按 `0x2628` 或 `zuo` 截断的客户端及 QQ `.qcel` 解析彻底错位）。
+3. **`lve/nve → lue/nue`（`lv/nv` 恒为 `v`）**：搜狗 413 音节表使用 `lue` / `nue`（见 [`commit dea5ada`](https://github.com/studyzy/imewlconverter/commit/dea5ada)），导出前自动归一化。
+4. **禁止表外音节静默落回 `0 ('a')`**：通过严格 `resolveSogouPinyinIndex` 校验，表外音节默认分流至原生短语区（或按导出选项跳过）。
+5. **二进制直出防 BOM 损坏**：参考 [studyzy/imewlconverter#433](https://github.com/studyzy/imewlconverter/issues/433)，`.scel` 直接以原始 `Uint8Array` 写出。
 
 ---
 
@@ -75,6 +76,7 @@
 
 ## 参考资料与社区讨论
 
+- [nopdan/scel-maker#1（修改 `.scel` 文件头 `D26D → 4443` 以兼容搜狗 Linux-NG 版）](https://github.com/nopdan/scel-maker/pull/1)
 - [studyzy/imewlconverter Wiki · Sougou_Scel](https://github.com/studyzy/imewlconverter/wiki/Sougou_Scel) · [Sougou_Bak](https://github.com/studyzy/imewlconverter/wiki/Sougou_Bak)
 - [studyzy/imewlconverter#433（`.scel` 二进制导出防 BOM 损坏）](https://github.com/studyzy/imewlconverter/issues/433)
 - [nopdan/rose · `format/sogou_scel`](https://github.com/nopdan/rose/tree/main/format/sogou_scel) · [`format/sogou_bak`](https://github.com/nopdan/rose/tree/main/format/sogou_bak)

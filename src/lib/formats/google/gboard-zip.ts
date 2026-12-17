@@ -25,7 +25,7 @@ export const gboardZipFormat: FormatPlugin = {
     description: 'Google Gboard 个人字典压缩包 (.zip，保留逐条语言标签与连写拼音语义)',
     spec: {
       paradigm: 'phrase_trigger',
-      codeSpec: { kind: 'compact_pinyin', required: true, separator: '', umlaut: 'v' },
+      codeSpec: { kind: 'compact_pinyin', required: true, separator: '', umlaut: 'u' },
       orderSpec: {
         mechanism: 'file_order',
         supportsFrequency: false,

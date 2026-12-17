@@ -18,7 +18,7 @@ export const baiduTxtFormat: FormatPlugin = {
     description: "百度拼音文本格式（词条 <TAB> pin'yin <TAB> 词频）",
     spec: {
       paradigm: 'slm_pinyin',
-      codeSpec: { kind: 'syllable_pinyin', required: true, separator: "'", umlaut: 'v' },
+      codeSpec: { kind: 'syllable_pinyin', required: true, separator: "'", umlaut: 'u' },
       orderSpec: {
         mechanism: 'freq_desc',
         supportsFrequency: true,

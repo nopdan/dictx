@@ -113,7 +113,7 @@ export const rimeTablePinyinFormat: FormatPlugin = {
     description: 'Rime 编译后的拼音二进制词表 (.table.bin，浏览器原生 WASM 反编译)',
     spec: {
       paradigm: 'slm_pinyin',
-      codeSpec: { kind: 'syllable_pinyin', required: true, separator: ' ', umlaut: 'v' },
+      codeSpec: { kind: 'syllable_pinyin', required: true, separator: ' ', umlaut: 'u' },
       orderSpec: {
         mechanism: 'freq_desc',
         supportsFrequency: true,

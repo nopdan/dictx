@@ -4,68 +4,12 @@ import { computeSectionStats, type DictDocument } from '../types.ts';
 
 export const BDICT_MAGIC_ASCII = 'biptbdsw';
 
-const SM_LIST = [
-  'c',
-  'd',
-  'b',
-  'f',
-  'g',
-  'h',
-  'ch',
-  'j',
-  'k',
-  'l',
-  'm',
-  'n',
-  '',
-  'p',
-  'q',
-  'r',
-  's',
-  't',
-  'sh',
-  'zh',
-  'w',
-  'x',
-  'y',
-  'z',
-];
+const SM_LIST = 'c,d,b,f,g,h,ch,j,k,l,m,n,,p,q,r,s,t,sh,zh,w,x,y,z'.split(',');
 
-const YM_LIST = [
-  'uang',
-  'iang',
-  'iong',
-  'ang',
-  'eng',
-  'ian',
-  'iao',
-  'ing',
-  'ong',
-  'uai',
-  'uan',
-  'ai',
-  'an',
-  'ao',
-  'ei',
-  'en',
-  'er',
-  'ua',
-  'ie',
-  'in',
-  'iu',
-  'ou',
-  'ia',
-  'ue',
-  'ui',
-  'un',
-  'uo',
-  'a',
-  'e',
-  'i',
-  'o',
-  'u',
-  'v',
-];
+const YM_LIST = (
+  'uang iang iong ang eng ian iao ing ong uai uan ai an ao ei en er ua ie in iu ou ia ue ui un uo a ' +
+  'e i o u v'
+).split(' ');
 
 const asciiDecoder = new TextDecoder('ascii');
 
