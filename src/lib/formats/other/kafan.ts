@@ -13,9 +13,9 @@ const KAFAN_PINYIN_LIST = [
     'geng gong gou gu gua guai guan guang gui gun guo ha hai han hang hao he hei hen heng hong hou hu ' +
     'hua huai huan huang hui hun huo ji jia jian jiang jiao jie jin jing jiong jiu ju juan jue jun ka ' +
     'kai kan kang kao ke kei ken keng kong kou ku kua kuai kuan kuang kui kun kuo la lai lan lang lao ' +
-    'le lei leng li lia lian liang liao lie lin ling liu lo long lou lu luan lun luo lv lve ma mai ' +
+    'le lei leng li lia lian liang liao lie lin ling liu lo long lou lu luan lun luo lv lue ma mai ' +
     'man mang mao me mei men meng mi mian miao mie min ming miu mo mou mu na nai nan nang nao ne nei ' +
-    'nen neng ni nia nian niang niao nie nin ning niu nong nou nu nuan nun nuo nv nve o ou pa pai pan ' +
+    'nen neng ni nia nian niang niao nie nin ning niu nong nou nu nuan nun nuo nv nue o ou pa pai pan ' +
     'pang pao pei pen peng pi pian piao pie pin ping po pou pu qi qia qian qiang qiao qie qin qing ' +
     'qiong qiu qu quan que qun ran rang rao re ren reng ri rong rou ru rua ruan rui run ruo sa sai ' +
     'san sang sao se sen seng sha shai shan shang shao she shei shen sheng shi shou shu shua shuai ' +
@@ -170,7 +170,7 @@ export const kafanPinyinBakFormat: FormatPlugin = {
     description: '卡饭输入法拼音备份词库 (.dict)',
     spec: {
       paradigm: 'user_memory',
-      codeSpec: { kind: 'syllable_pinyin', required: true, separator: "'", umlaut: 'v' },
+      codeSpec: { kind: 'syllable_pinyin', required: true, separator: "'", umlaut: 'u' },
       orderSpec: {
         mechanism: 'freq_desc',
         supportsFrequency: true,

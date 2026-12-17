@@ -13,9 +13,9 @@ const MSPY_PINYIN_LIST = (
   'han hang hao he hei hen heng hong hou hu hua huai huan huang hui hun huo ji jia jian jiang jiao ' +
   'jie jin jing jiong jiu ju juan jue jun ka kai kan kang kao ke kei ken keng kong kou ku kua kuai ' +
   'kuan kuang kui kun kuo la lai lan lang lao le lei leng li lia lian liang liao lie lin ling liu ' +
-  'lo long lou lu luan lve lun luo lv ma mai man mang mao me mei men meng mi mian miao mie min ming ' +
+  'lo long lou lu luan lue lun luo lv ma mai man mang mao me mei men meng mi mian miao mie min ming ' +
   'miu mo mou mu na nai nan nang nao ne nei nen neng ni nian niang niao nie nin ning niu nong nou ' +
-  'nu nuan nve nun nuo nv o ou pa pai pan pang pao pei pen peng pi pian piao pie pin ping po pou pu ' +
+  'nu nuan nue nun nuo nv o ou pa pai pan pang pao pei pen peng pi pian piao pie pin ping po pou pu ' +
   'qi qia qian qiang qiao qie qin qing qiong qiu qu quan que qun ran rang rao re ren reng ri rong ' +
   'rou ru rua ruan rui run ruo sa sai san sang sao se sen seng sha shai shan shang shao she shei ' +
   'shen sheng shi shou shu shua shuai shuan shuang shui shun shuo si song sou su suan sui sun suo ' +
@@ -43,8 +43,8 @@ const MSPY_PINYIN_MAP: Map<string, number> = (() => {
 
 function resolveMspySyllableIndex(raw: string): number | undefined {
   let py = raw.trim().toLowerCase().replace(/ü/g, 'v').replace(/[1-5]/g, '');
-  if (py === 'lue') py = 'lve';
-  else if (py === 'nue') py = 'nve';
+  if (py === 'lve') py = 'lue';
+  else if (py === 'nve') py = 'nue';
   else if (py === 'lu:') py = 'lv';
   else if (py === 'nu:') py = 'nv';
   return MSPY_PINYIN_MAP.get(py);
@@ -72,7 +72,7 @@ export const msPinyinUdlFormat: FormatPlugin = {
     description: 'Windows 微软拼音用户自学习词库 (ChsPinyinUDL.dat，2~12 字、上限 20000 条)',
     spec: {
       paradigm: 'user_memory',
-      codeSpec: { kind: 'syllable_pinyin', required: true, separator: "'", umlaut: 'v' },
+      codeSpec: { kind: 'syllable_pinyin', required: true, separator: "'", umlaut: 'u' },
       orderSpec: {
         mechanism: 'user_decay',
         supportsFrequency: true,

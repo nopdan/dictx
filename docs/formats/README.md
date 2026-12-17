@@ -64,16 +64,17 @@
 | **次数 + 衰减 + 时间** | 动态用户记忆快照 | `rime_userdb`（`c/d/t`）、`wetype_leveldb` | `c=12 d=0.85 t=1024`（`c<=0` 为已删除墓碑） |
 | **文件行序** | 无权重字段，按行序决定 | `gboard_zip`、`apple_plist`、`jidian_txt`（同行顺位） | 先出现者靠前 |
 
-### 2. `ü` 音节表示规范差异（基于真实客户端样本实测）
+### 2. `ü` 音节表示规范差异（区分文件原始明文 vs 纯数字索引格式）
 
 > [!IMPORTANT]
 > **铁律：`lv` / `nv`（绿、旅、率、女）在所有中文输入法词库中均恒写作 `lv` / `nv`**（绝不可改写成 `lu` / `nu`，否则与「路/怒」冲突）。  
-> 生态间真正的分歧**仅在于 `üe` 韵母在 `l / n` 之后写作 `lue / nue` 还是 `lve / nve`**（即「略、掠、虐」）。
+> 生态间真正的分歧**仅在于 `üe` 韵母在 `l / n` 之后写作 `lue / nue` 还是 `lve / nve`**（即「略、掠、虐」）；且必须区分**文件里真实存了明文字符**还是**只存了整数下标（由解析器内嵌表映射）**：
 
-| 阵营 | `lv/nv` | `üe` 写法 | 代表格式 | 真实样本实测词条（[`tests/fixtures/`](../../tests/fixtures/)） |
+| 类别 | `lv/nv` | `üe` 写法 | 代表格式 | 原始字节 / 引擎源码实证 |
 |---|---|---|---|---|
-| **`lue` / `nue`** | `lv` / `nv` | **`lue` / `nue`** | `sogou_scel`、`sogou_bak`、`qq_qcel`、`baidu_bdict`、`baidu_bcd`、`baidu_txt`、`ziguang_uwl`、`gboard_zip`、`gboard_bin`、`doubao_usr`、`rime_table_pinyin` | `qq_qcel.qcel`: `爱绿 (ai'lv)`、`暗黑少女 (an'hei'shao'nv)`、`大国战略 (da'guo'zhan'lue)`、`反虐待 (fan'nue'dai)`；<br>`baidu_bcd.bcd`: `采样频率 (cai'yang'pin'lv)`、`战略规划 (zhan'lue'gui'hua)`；<br>`sogou_bak_v3.bin`: `曝光率 (bao'guang'lv)`、`策略 (ce'lue)`；<br>`ziguang_uwl.uwl`: `韩城攻略 (han'cheng'gong'lue)`；<br>`rime_table_pinyin.table.bin`: `伴侣 (ban lv)`、`策略 (ce lue)`、`虐 (nue)` |
-| **`lve` / `nve`** | `lv` / `nv` | **`lve` / `nve`** | `ms_pinyin_udl`、`fcitx5_libime_txt`、`fcitx5_libime_dict`、`metasequoia_txt`、`kafan_pinyin_bak`、`rime_pinyin`（视方案） | `ms_pinyin_udl.dat`: **`自虐狂 (zi'nve'kuang)`**（Win10/11 真实自学习文件，见 [`dea5ada`](https://github.com/studyzy/imewlconverter/commit/dea5ada)）；<br>LibIME `PinyinFinal::VE`: `策略 (ce'lve)`、`虐待 (nve'dai)` |
+| **明文 / 自带音节表要求 `lue / nue`** | `lv` / `nv` | **`lue` / `nue`** | `sogou_scel`、`qq_qcel`、`baidu_txt`、`gboard_zip`、`rime_table_pinyin` | `sogou_scel.scel` / `qq_qcel.qcel` 文件头 `0x1540` 自带 UTF-16LE 拼音表原始字节为 `187:lue, 190:lv, 231:nue, 234:nv`；<br>`baidu_txt.txt` 原文为 `shu'mou'shao'lue`；`gboard_zip.zip` 原文为 `bilv / cainv / celue / baonue` |
+| **引擎规范 / 明文要求 `lve / nve`** | `lv` / `nv` | **`lve` / `nve`** | `fcitx5_libime_txt`、`fcitx5_libime_dict`、`metasequoia_txt`、`rime_pinyin`（视方案） | [fcitx/libime](https://github.com/fcitx/libime) `pinyindata.cpp` 区分 `PinyinFinal::VE` 与 `PinyinFinal::UE`（规范表为 `lve=(L,VE)`、`nve=(N,VE)`）；<br>水杉输入法文本规范使用 `lve/nve`；Rime 雾凇等方案亦常见 `lve/nve` |
+| **纯整数索引二进制（底层不区分）** | `lv` / `nv` | 统一产出 **`lue` / `nue`**（导出双向兼容） | `ms_pinyin_udl`、`sogou_bak`、`kafan_pinyin_bak`、`baidu_bdict`、`baidu_bcd`、`doubao_usr`、`ziguang_uwl`、`gboard_bin` | 文件内仅存整数下标或 `(声母, 韵母)` 编号，**不含拼音字符**；历史工具间之所以读出 `lve` 或 `lue` 仅取决于各解析器内嵌表写法（如 `rose` 写 `lve` 而 `imewlconverter` 写 `lue`）。`dictx` 统一解码为 `lue/nue`，且导出均双向接受 `lve/nve` 与 `lue/nue`（对齐 [`dea5ada`](https://github.com/studyzy/imewlconverter/commit/dea5ada)） |
 
 ### 3. 常见同名 / 易混扩展名辨析
 

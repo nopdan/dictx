@@ -67,8 +67,8 @@
 
 - **源码**：[`src/lib/formats/microsoft/pinyin-udl.ts`](../../src/lib/formats/microsoft/pinyin-udl.ts)
 - **真实样本**：[`ms_pinyin_udl.dat`](../../tests/fixtures/ms_pinyin_udl.dat)（`dictx=66 vs imewlconverter=66`，双向 100% 验真）
-- **结构要点**：前 `0x2400` 字节为固定文件头（魔数 `55 AA 88 81` + `0x18` 条目计数 + 头部元数据），自 `0x2400` 起为定长 `60` 字节槽位（单条最多 12 字，UTF-16LE 词面 + 内部 407 音节索引表）。
-- **`lve/nve` 映射**：内部 407 音节表使用 `lve`/`nve`，导出时自动将 `lue → lve`、`nue → nve` 归一化，防止「策略」「虐待」等词条被丢弃。
+- **结构要点**：前 `0x2400` 字节为固定文件头（魔数 `55 AA 88 81` + `0x18` 条目计数 + 头部元数据），自 `0x2400` 起为定长 `60` 字节槽位（单条最多 12 字，UTF-16LE 词面 + 2B 整数音节下标，对应 413 项标准音节表）。
+- **纯索引音节双向兼容**：文件本身只存整数下标，不含 `lve`/`lue` 明文字符；导入统一解码为标准 `lue/nue`（与 `imewlconverter` 一致），导出时双向接受 `lve/nve` 与 `lue/nue`（对齐 [`commit dea5ada`](https://github.com/studyzy/imewlconverter/commit/dea5ada)），防止「策略」「虐待」等词条被丢弃。
 
 ---
 

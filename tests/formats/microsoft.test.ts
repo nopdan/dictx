@@ -73,8 +73,8 @@ describe('微软生态（ms_wubi_lex / ms_udp / ms_pinyin_udl）', () => {
     const back = await msPinyinUdlFormat.import!(udlBytes);
     expect(back.map((e) => `${e.word}:${e.code}`)).toEqual([
       "人工智能:ren'gong'zhi'neng",
-      "策略:ce'lve",
-      "虐待:nve'dai",
+      "策略:ce'lue",
+      "虐待:nue'dai",
     ]);
   });
 });
