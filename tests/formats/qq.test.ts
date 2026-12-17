@@ -17,6 +17,10 @@ describe('QQ 生态（qq_qcel / qq_qpyd / qq_txt / qq_phrase）', () => {
     expect(entries.some((e) => e.pinyin && e.pinyin.length > 0)).toBe(true);
 
     const out = await qqQcelFormat.export!(entries.slice(0, 10));
+    // 校验标准 413 拼音表严格止于 zuo 且词条区起始于 0x2628（防止写入多余字母/数字破坏 QCEL/SCEL 兼容）
+    const view = new DataView(out.buffer, out.byteOffset, out.byteLength);
+    expect(view.getUint32(0x1540, true)).toBe(413);
+    expect(view.getUint16(0x2628, true)).toBeGreaterThanOrEqual(1);
     expect(detectBestFormat(out, 'out.qcel')?.formatId).toBe('qq_qcel');
     const back = await qqQcelFormat.import!(out);
     expect(back.length).toBe(10);

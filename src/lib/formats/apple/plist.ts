@@ -31,7 +31,7 @@ export const applePlistFormat: FormatPlugin = {
     isBinary: false,
     canImport: true,
     canExport: true,
-    verificationTier: 'L1',
+    verificationTier: 'L3',
     description: 'macOS / iOS / iPadOS 系统文本替换属性列表 (.plist，1:1 触发码映射与重码防覆盖)',
     spec: {
       paradigm: 'phrase_trigger',

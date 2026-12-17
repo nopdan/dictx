@@ -14,7 +14,7 @@ export const qqPhraseFormat: FormatPlugin = {
     isBinary: false,
     canImport: true,
     canExport: true,
-    verificationTier: 'L1',
+    verificationTier: 'L3',
     description:
       'QQ 输入法自定义短语格式 (UTF-16LE .ini，行格式「编码=候位,词语」，跳过 $[...] 符号集)',
     spec: {

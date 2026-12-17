@@ -201,7 +201,7 @@ export const fcitx5LibimeDictFormat: FormatPlugin = {
     isBinary: true,
     canImport: true,
     canExport: true,
-    verificationTier: 'L1',
+    verificationTier: 'L3',
     description:
       'Fcitx5 / LibIME 二进制拼音词典 (.dict，Cedar DATrie + Zstd v1/v2 双向直出，免 libime_pinyindict 编译)',
     spec: {

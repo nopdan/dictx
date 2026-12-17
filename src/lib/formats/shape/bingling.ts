@@ -14,7 +14,7 @@ export const binglingTxtFormat: FormatPlugin = {
     isBinary: false,
     canImport: true,
     canExport: true,
-    verificationTier: 'L1',
+    verificationTier: 'L3',
     description: '冰凌输入法纯文本码表（自动识别 [CODETABLE] 标记，编码 <TAB> 词条）',
     spec: {
       paradigm: 'table_code',
@@ -74,7 +74,7 @@ export const binglingTxtFormat: FormatPlugin = {
       .filter((e) => e.word && e.code)
       .slice()
       .sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
-    const lines = valid.map((e) => `${e.code}\t${e.word}`);
-    return encodeTextLines(lines, options);
+    const lines = ['[CODETABLE]', ...valid.map((e) => `${e.code}\t${e.word}`)];
+    return encodeTextLines(lines, options, binglingTxtFormat.meta.spec.ioDefaults);
   },
 };

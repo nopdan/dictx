@@ -25,7 +25,7 @@ export const msWubiLexFormat: FormatPlugin = {
     isBinary: true,
     canImport: true,
     canExport: true,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: 'Windows 微软五笔系统词典二进制格式 (.lex，26 字母字节偏移索引 + 倒序优先级)',
     spec: {
       paradigm: 'table_code',

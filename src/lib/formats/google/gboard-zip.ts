@@ -21,7 +21,7 @@ export const gboardZipFormat: FormatPlugin = {
     isBinary: true,
     canImport: true,
     canExport: true,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: 'Google Gboard 个人字典压缩包 (.zip，保留逐条语言标签与连写拼音语义)',
     spec: {
       paradigm: 'phrase_trigger',

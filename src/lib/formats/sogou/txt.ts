@@ -14,7 +14,7 @@ export const sogouTxtFormat: FormatPlugin = {
     isBinary: false,
     canImport: true,
     canExport: true,
-    verificationTier: 'L1',
+    verificationTier: 'L3',
     description: "搜狗拼音导出文本格式（'pin'yin 词条）",
     spec: {
       paradigm: 'slm_pinyin',
@@ -26,7 +26,7 @@ export const sogouTxtFormat: FormatPlugin = {
         requiresCodeSort: false,
       },
       wordSpec: {},
-      ioDefaults: { encoding: 'utf-8', lineEnding: '\r\n' },
+      ioDefaults: { encoding: 'utf-8-bom', lineEnding: '\r\n' },
       sections: { importable: ['main'], exportable: ['main'] },
       capabilities: {
         supportsDocMeta: false,
@@ -75,6 +75,6 @@ export const sogouTxtFormat: FormatPlugin = {
       if (!py) continue;
       lines.push(`'${py} ${e.word}`);
     }
-    return encodeTextLines(lines, options);
+    return encodeTextLines(lines, options, sogouTxtFormat.meta.spec.ioDefaults);
   },
 };

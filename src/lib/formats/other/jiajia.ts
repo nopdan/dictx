@@ -1,5 +1,5 @@
 import { createEntry, type DictEntry, toRunes } from '../../core/types.ts';
-import { decodeTextAuto, encodeUtf8 } from '../core/binary.ts';
+import { decodeTextAuto, encodeTextLines } from '../core/binary.ts';
 import type { FormatPlugin } from '../core/types.ts';
 
 function isAsciiLetter(ch: string): boolean {
@@ -18,7 +18,7 @@ export const jiajiaTxtFormat: FormatPlugin = {
     isBinary: false,
     canImport: true,
     canExport: true,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: '拼音加加交错注音文本格式（如：中zhong国guo）',
     spec: {
       paradigm: 'slm_pinyin',
@@ -30,7 +30,7 @@ export const jiajiaTxtFormat: FormatPlugin = {
         requiresCodeSort: false,
       },
       wordSpec: {},
-      ioDefaults: { encoding: 'utf-8', lineEnding: '\r\n' },
+      ioDefaults: { encoding: 'utf-16le', lineEnding: '\r\n' },
       sections: { importable: ['main'], exportable: ['main'] },
       capabilities: {
         supportsDocMeta: false,
@@ -95,7 +95,7 @@ export const jiajiaTxtFormat: FormatPlugin = {
     }
     return entries;
   },
-  async export(entries) {
+  async export(entries, options) {
     const lines: string[] = [];
     for (const e of entries) {
       if (!e.word) continue;
@@ -112,6 +112,6 @@ export const jiajiaTxtFormat: FormatPlugin = {
         lines.push(e.word);
       }
     }
-    return encodeUtf8(`${lines.join('\n')}\n`);
+    return encodeTextLines(lines, options, jiajiaTxtFormat.meta.spec.ioDefaults);
   },
 };

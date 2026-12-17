@@ -17,7 +17,7 @@ export const baiduBcdFormat: FormatPlugin = {
     isBinary: true,
     canImport: true,
     canExport: true,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: '百度手机输入法分类词库二进制格式 (.bcd，支持双向读写，避免手机端导入大 txt 截断)',
     spec: {
       paradigm: 'slm_pinyin',

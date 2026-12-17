@@ -14,7 +14,7 @@ export const xiaoxiaoTxtFormat: FormatPlugin = {
     isBinary: false,
     canImport: true,
     canExport: true,
-    verificationTier: 'L1',
+    verificationTier: 'L3',
     description: '小小输入法 (Yong) 纯文本码表（支持 [DATA] 标记，编码 词1 词2...）',
     spec: {
       paradigm: 'table_code',
@@ -26,7 +26,7 @@ export const xiaoxiaoTxtFormat: FormatPlugin = {
         requiresCodeSort: false,
       },
       wordSpec: { forbidWhitespace: true },
-      ioDefaults: { encoding: 'utf-8', lineEnding: '\n' },
+      ioDefaults: { encoding: 'utf-8-bom', lineEnding: '\n' },
       sections: { importable: ['main'], exportable: ['main'] },
       capabilities: {
         supportsDocMeta: true,
@@ -119,6 +119,6 @@ export const xiaoxiaoTxtFormat: FormatPlugin = {
       }
       lines.push(`${code} ${bucket.map((b) => b.entry.word).join(' ')}`);
     }
-    return encodeTextLines(lines, options);
+    return encodeTextLines(lines, options, xiaoxiaoTxtFormat.meta.spec.ioDefaults);
   },
 };

@@ -14,7 +14,7 @@ export const shouxinTxtFormat: FormatPlugin = {
     isBinary: false,
     canImport: true,
     canExport: true,
-    verificationTier: 'L1',
+    verificationTier: 'L3',
     description: '手心输入法纯文本词库 (UTF-16LE，词语 <TAB> 撇号拼音 <TAB> 词频)',
     spec: {
       paradigm: 'slm_pinyin',

@@ -235,7 +235,7 @@ export const gboardBinFormat: FormatPlugin = {
     isBinary: true,
     canImport: true,
     canExport: false,
-    verificationTier: 'L1',
+    verificationTier: 'L3',
     description:
       'Gboard 底层自学习二进制用户词典 (user_dict_3_3，DA-TRIE + FixedPhraseTable 解析，自动还原 ve→ue)',
     spec: {

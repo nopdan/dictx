@@ -14,7 +14,7 @@ export const jidianTxtFormat: FormatPlugin = {
     isBinary: false,
     canImport: true,
     canExport: true,
-    verificationTier: 'L1',
+    verificationTier: 'L3',
     description: '极点五笔纯文本码表（编码 词1 词2...）',
     spec: {
       paradigm: 'table_code',
@@ -111,6 +111,6 @@ export const jidianTxtFormat: FormatPlugin = {
       }
       lines.push(`${code} ${bucket.map((b) => b.entry.word).join(' ')}`);
     }
-    return encodeTextLines(lines, options);
+    return encodeTextLines(lines, options, jidianTxtFormat.meta.spec.ioDefaults);
   },
 };

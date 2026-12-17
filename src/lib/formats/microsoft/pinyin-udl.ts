@@ -462,7 +462,7 @@ export const msPinyinUdlFormat: FormatPlugin = {
     isBinary: true,
     canImport: true,
     canExport: true,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: 'Windows 微软拼音用户自学习词库 (ChsPinyinUDL.dat，2~12 字、上限 20000 条)',
     spec: {
       paradigm: 'user_memory',

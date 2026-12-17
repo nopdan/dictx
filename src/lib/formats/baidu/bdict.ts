@@ -16,7 +16,7 @@ export const baiduBdictFormat: FormatPlugin = {
     isBinary: true,
     canImport: true,
     canExport: false,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: '百度拼音电脑端分类词库二进制格式 (.bdict，保留中文/英文/混排三分区)',
     spec: {
       paradigm: 'slm_pinyin',

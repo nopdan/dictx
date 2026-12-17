@@ -14,7 +14,7 @@ export const googlePinyinTxtFormat: FormatPlugin = {
     isBinary: false,
     canImport: true,
     canExport: true,
-    verificationTier: 'L1',
+    verificationTier: 'L3',
     description: '谷歌拼音导入导出文本格式（词条 <TAB> 词频 <TAB> pin yin）',
     spec: {
       paradigm: 'slm_pinyin',
@@ -26,7 +26,7 @@ export const googlePinyinTxtFormat: FormatPlugin = {
         requiresCodeSort: false,
       },
       wordSpec: {},
-      ioDefaults: { encoding: 'utf-8', lineEnding: '\n' },
+      ioDefaults: { encoding: 'utf-8-bom', lineEnding: '\r\n' },
       sections: { importable: ['main'], exportable: ['main'] },
       capabilities: {
         supportsDocMeta: false,
@@ -89,6 +89,6 @@ export const googlePinyinTxtFormat: FormatPlugin = {
       if (!py) continue;
       lines.push(`${e.word}\t${e.frequency ?? 1}\t${py}`);
     }
-    return encodeTextLines(lines, options);
+    return encodeTextLines(lines, options, googlePinyinTxtFormat.meta.spec.ioDefaults);
   },
 };

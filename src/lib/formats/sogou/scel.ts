@@ -18,7 +18,7 @@ export const sogouScelFormat: FormatPlugin = {
     isBinary: true,
     canImport: true,
     canExport: true,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: '搜狗拼音官方细胞词库二进制格式 (.scel，支持三分区解析、元数据回写与魔改 MD5)',
     spec: {
       paradigm: 'slm_pinyin',

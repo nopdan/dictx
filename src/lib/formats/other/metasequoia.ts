@@ -14,7 +14,7 @@ export const metasequoiaTxtFormat: FormatPlugin = {
     isBinary: false,
     canImport: true,
     canExport: true,
-    verificationTier: 'L1',
+    verificationTier: 'L3',
     description:
       '水杉输入法全拼词库 (UTF-8 BOM，词语 <TAB> 撇号全拼 <TAB> 权重，自动过滤字数与音节不符词条)',
     spec: {

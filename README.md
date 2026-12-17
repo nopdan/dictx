@@ -21,11 +21,12 @@
 
 ```sh
 pnpm install
-pnpm dev       # 本地开发预览
-pnpm test      # 运行 Vitest 单元测试与真实词库回归测试
-pnpm check     # 运行 svelte-check 类型与模板检查
-pnpm lint      # 运行 Biome 格式与代码检查
-pnpm build     # 静态预渲染生产构建（输出至 build/）
+pnpm dev            # 本地开发预览
+pnpm test           # 运行 Vitest 契约矩阵、25 份真实样本与 13 生态测试套件
+pnpm verify:interop # 运行第三方双参考实现（imewlconverter + rose）交叉验真
+pnpm check          # 运行 svelte-check 类型与模板检查
+pnpm lint           # 运行 Biome 格式与代码检查
+pnpm build          # 静态预渲染生产构建（输出至 build/）
 ```
 
 ## 静态部署参考

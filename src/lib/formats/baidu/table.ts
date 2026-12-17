@@ -14,7 +14,7 @@ export const baiduTableFormat: FormatPlugin = {
     isBinary: false,
     canImport: true,
     canExport: true,
-    verificationTier: 'L1',
+    verificationTier: 'L3',
     description: '百度手机输入法自定义纯文本码表（编码 <TAB> 词条）',
     spec: {
       paradigm: 'table_code',
@@ -66,6 +66,6 @@ export const baiduTableFormat: FormatPlugin = {
       .slice()
       .sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
     const lines = valid.map((e) => `${e.code}\t${e.word}`);
-    return encodeTextLines(lines, options);
+    return encodeTextLines(lines, options, baiduTableFormat.meta.spec.ioDefaults);
   },
 };

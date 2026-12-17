@@ -14,7 +14,7 @@ export const qqTxtFormat: FormatPlugin = {
     isBinary: false,
     canImport: true,
     canExport: true,
-    verificationTier: 'L1',
+    verificationTier: 'L3',
     description: "QQ 拼音文本词库（pin'yin 词条 词频）",
     spec: {
       paradigm: 'slm_pinyin',
@@ -79,6 +79,6 @@ export const qqTxtFormat: FormatPlugin = {
       if (!py) continue;
       lines.push(`${py} ${e.word} ${e.frequency ?? 1}`);
     }
-    return encodeTextLines(lines, options);
+    return encodeTextLines(lines, options, qqTxtFormat.meta.spec.ioDefaults);
   },
 };

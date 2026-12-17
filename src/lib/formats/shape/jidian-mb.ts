@@ -14,7 +14,7 @@ export const jidianMbFormat: FormatPlugin = {
     isBinary: true,
     canImport: true,
     canExport: false,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: '极点五笔二进制码表文件 (.mb)',
     spec: {
       paradigm: 'table_code',

@@ -14,7 +14,7 @@ export const duoduoTxtFormat: FormatPlugin = {
     isBinary: false,
     canImport: true,
     canExport: true,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: '通用 `词条 <TAB> 编码 [<TAB> 词频]` 格式（兼容多多与常规 Tab 词库）',
     spec: {
       paradigm: 'table_code',
@@ -106,6 +106,6 @@ export const duoduoTxtFormat: FormatPlugin = {
         }
         return `${e.word}\t${e.code}`;
       });
-    return encodeTextLines(lines, options);
+    return encodeTextLines(lines, options, duoduoTxtFormat.meta.spec.ioDefaults);
   },
 };

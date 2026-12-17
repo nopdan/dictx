@@ -5,10 +5,10 @@
 ## 核心架构分层
 
 1. **格式引擎与契约层 (`src/lib/formats/`)**
-   - 格式协议文档与社区资料归档见 [`docs/formats/README.md`](formats/README.md)（按输入法生态分 11 份独立专题维护）。
-   - `specs.ts`：为全部 48 种输入法/通用格式声明自描述 `FormatSpec`（引擎范式 `slm_pinyin / table_code / phrase_trigger / user_memory / generic`、编码形态与分隔符、排序权重机制、默认物理编码与换行、逻辑分区及只读技术说明）。
-   - `types.ts` & `registry.ts`：统一结构化文档包 `DictDocument`（词条 + `DictDocMeta` 文档元数据 + `sectionStats` 多分区计数 + 解析提示），支持无损 Round-Trip。
-   - 按输入法真实规范实现的读写器：微软五笔 `.lex`（26 字母字节偏移索引 + 倒序 `priority`）、搜狗/QQ `.scel`/`.qcel`（三分区读写 + 元数据 + 魔改 MD5）、Rime `.dict.yaml`（任意 YAML `columns` 解析与词频尺度缩放）与 `.userdb.txt`（双向读写与墓碑恢复）、极点/小小/多多/冰凌、Gboard（逐条 `locale` 与连写拼音识别）、微软 `msudp`、Apple `.plist`、百度 `.def`/`.bdict`、WASM Rime `.table.bin` 反编译等。
+   - 目录按 `core/`（核心类型、二进制/文本工具、通用底层编解码器 `codecs/*`）+ **13 个生态子目录**（`rime/`、`microsoft/`、`apple/`、`google/`、`fcitx/`、`sogou/`、`baidu/`、`qq/`、`wetype/`、`doubao/`、`shape/`、`other/`、`generic/`）组织，全部 48 个格式 ID 统一采用 `<vendor>_<format>` 规范化小写蛇形命名，与 [`docs/formats/`](formats/README.md) 及 [`tests/formats/`](../tests/formats/) 保持 **1:1 严格镜像**。
+   - **就地内聚契约**：每个格式插件自身声明完整 `meta.spec`（引擎范式 `slm_pinyin / table_code / phrase_trigger / user_memory / generic`、编码形态与分隔符、排序权重机制、默认物理编码与换行、逻辑分区）及 `meta.verificationTier`（`L3` 第三方交叉验真 / `L2` 真实样本 / `L1` 协议单测）。
+   - `core/types.ts` & `registry.ts`：统一结构化文档包 `DictDocument`（词条 + `DictDocMeta` 文档元数据 + `sectionStats` 多分区计数 + 解析提示），支持无损 Round-Trip。
+   - **双第三方交叉验真**：[`scripts/verify-interop.ts`](../scripts/verify-interop.ts)（`pnpm verify:interop`）同时对接本地 `imewlconverter` 与 `rose` 双参考实现，71/71 项交叉验证通过（42 种格式达 `L3`）。
 
 2. **转换管线与格式联动层 (`src/lib/core/`)**
    - `format-link.ts`：结合 `FormatSpec` 与词源实际词条抽样识别的 `detectedCodeKind`，评估「源格式 → 目标格式」编码兼容性，驱动一键桥接推荐及默认分隔符/`ü` 跟随目标格式。

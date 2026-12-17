@@ -747,7 +747,7 @@ export const sogouBakFormat: FormatPlugin = {
     isBinary: true,
     canImport: true,
     canExport: false,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: '搜狗拼音个人词库备份二进制格式（支持 v2 加密版与 v3 SGPU 版）',
     spec: {
       paradigm: 'user_memory',

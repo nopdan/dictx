@@ -14,7 +14,7 @@ export const baiduDefFormat: FormatPlugin = {
     isBinary: true,
     canImport: true,
     canExport: true,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: '百度手机输入法五笔自定义方案二进制格式 (.def，支持 =重码顺位与首字母索引)',
     spec: {
       paradigm: 'table_code',

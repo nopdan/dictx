@@ -78,7 +78,7 @@ export const ziguangUwlFormat: FormatPlugin = {
     isBinary: true,
     canImport: true,
     canExport: false,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: '紫光华宇拼音二进制词库 (.uwl)',
     spec: {
       paradigm: 'slm_pinyin',

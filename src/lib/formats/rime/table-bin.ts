@@ -109,7 +109,7 @@ export const rimeTablePinyinFormat: FormatPlugin = {
     isBinary: true,
     canImport: true,
     canExport: false,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: 'Rime 编译后的拼音二进制词表 (.table.bin，浏览器原生 WASM 反编译)',
     spec: {
       paradigm: 'slm_pinyin',
@@ -153,7 +153,7 @@ export const rimeTableWubiFormat: FormatPlugin = {
     isBinary: true,
     canImport: true,
     canExport: false,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: 'Rime 编译后的五笔/形码二进制词表 (.table.bin，浏览器原生 WASM 反编译)',
     spec: {
       paradigm: 'table_code',

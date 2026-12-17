@@ -454,7 +454,10 @@ const DEFAULT_PINYIN_LIST = [
   '9',
 ];
 
-const DEFAULT_PINYIN_MAP = new Map<string, number>(DEFAULT_PINYIN_LIST.map((py, idx) => [py, idx]));
+const STANDARD_PINYIN_COUNT = 413;
+const DEFAULT_PINYIN_MAP = new Map<string, number>(
+  DEFAULT_PINYIN_LIST.slice(0, STANDARD_PINYIN_COUNT).map((py, idx) => [py, idx]),
+);
 
 const PHRASE_OFFSET = 0x5c;
 const DELTBL_OFFSET = 0x74;
@@ -479,16 +482,15 @@ export function normalizeSogouSyllable(syllable: string): string {
 export function resolveSogouPinyinIndex(syllable: string): number | undefined {
   const norm = normalizeSogouSyllable(syllable);
   if (!norm) return undefined;
-  const direct = DEFAULT_PINYIN_MAP.get(norm);
-  if (direct !== undefined) return direct;
-  if (norm === '#') return 482;
-  const upper = DEFAULT_PINYIN_MAP.get(syllable.trim().toUpperCase());
-  return upper;
+  return DEFAULT_PINYIN_MAP.get(norm);
 }
 
 function lookupPinyin(idx: number, pys: string[]): string {
   if (idx < pys.length) {
     return pys[idx] ?? '';
+  }
+  if (idx < DEFAULT_PINYIN_LIST.length) {
+    return DEFAULT_PINYIN_LIST[idx] ?? '';
   }
   if (idx === 482) return '#';
   return String(idx - pys.length);
@@ -834,9 +836,9 @@ export async function exportScelDocument(
   const writer = new BinaryWriter();
   writer.writeZeros(SCEL_HEADER_SIZE);
 
-  // 写入标准 413 拼音表
-  writer.writeUint32(DEFAULT_PINYIN_LIST.length);
-  for (let i = 0; i < DEFAULT_PINYIN_LIST.length; i++) {
+  // 写入标准 413 拼音表（0..412，止于 zuo，使词条区严格起始于 0x2628）
+  writer.writeUint32(STANDARD_PINYIN_COUNT);
+  for (let i = 0; i < STANDARD_PINYIN_COUNT; i++) {
     const pyBytes = encodeUtf16Le(DEFAULT_PINYIN_LIST[i]!);
     writer.writeUint16(i);
     writer.writeUint16(pyBytes.byteLength);
@@ -982,8 +984,14 @@ export async function exportScelDocument(
   const out = writer.toUint8Array();
   const view = new DataView(out.buffer);
 
-  // 魔数与头部基础信息
-  out.set([0x40, 0x15, 0x00, 0x00, 0xd2, 0x6d, 0x53, 0x01, 0x01, 0x00, 0x00, 0x00], 0);
+  // 魔数与头部基础信息（SCEL 使用 DCS\x01，QCEL 使用 0xD2 0x6D 0x53 0x01）
+  const isQcel = options?.variant === 'qcel';
+  out.set(
+    isQcel
+      ? [0x40, 0x15, 0x00, 0x00, 0xd2, 0x6d, 0x53, 0x01, 0x01, 0x00, 0x00, 0x00]
+      : [0x40, 0x15, 0x00, 0x00, 0x44, 0x43, 0x53, 0x01, 0x01, 0x00, 0x00, 0x00],
+    0,
+  );
 
   // 计算并写入搜狗定制 MD5 校验和（覆盖 0x1540 之后的全部数据区，含短语区与黑名单区）
   const chksum = computeSogouMd5(out.subarray(SCEL_HEADER_SIZE));

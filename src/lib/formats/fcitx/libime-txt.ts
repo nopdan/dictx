@@ -139,7 +139,7 @@ export const fcitx5LibimeTxtFormat: FormatPlugin = {
     isBinary: false,
     canImport: true,
     canExport: true,
-    verificationTier: 'L1',
+    verificationTier: 'L3',
     description:
       "Fcitx5 / LibIME 拼音纯文本词库（词条 pin'yin 对数权重，自动转换 lve/nve 与 fcitx 转义）",
     spec: {

@@ -18,7 +18,7 @@ export const qqQcelFormat: FormatPlugin = {
     isBinary: true,
     canImport: true,
     canExport: true,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: 'QQ 拼音 v6 以上细胞词库二进制格式 (.qcel)',
     spec: {
       paradigm: 'slm_pinyin',
@@ -55,7 +55,7 @@ export const qqQcelFormat: FormatPlugin = {
     return 0;
   },
   import: importScel,
-  export: exportScel,
+  export: (entries, options) => exportScel(entries, { ...options, variant: 'qcel' }),
   importDocument: (data) => importScelDocument(data, 'qq_qcel'),
-  exportDocument: exportScelDocument,
+  exportDocument: (doc, options) => exportScelDocument(doc, { ...options, variant: 'qcel' }),
 };

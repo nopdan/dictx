@@ -14,7 +14,7 @@ export const sogouPhraseFormat: FormatPlugin = {
     isBinary: false,
     canImport: true,
     canExport: true,
-    verificationTier: 'L1',
+    verificationTier: 'L3',
     description: '搜狗与通用自定义短语文本格式（编码,候位=短语，兼容 词语,编码,候位）',
     spec: {
       paradigm: 'phrase_trigger',
@@ -113,6 +113,6 @@ export const sogouPhraseFormat: FormatPlugin = {
         lines.push(`${e.code},${rank}=${e.word}`);
       }
     }
-    return encodeTextLines(lines, options);
+    return encodeTextLines(lines, options, sogouPhraseFormat.meta.spec.ioDefaults);
   },
 };

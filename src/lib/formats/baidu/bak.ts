@@ -63,7 +63,7 @@ export const baiduBakFormat: FormatPlugin = {
     isBinary: true,
     canImport: true,
     canExport: false,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: '百度输入法个人词库导出加密备份 (.bin)',
     spec: {
       paradigm: 'user_memory',

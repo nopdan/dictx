@@ -303,7 +303,7 @@ export const rimePinyinFormat: FormatPlugin = {
     isBinary: false,
     canImport: true,
     canExport: true,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: 'Rime / 中州韵拼音文本词库 (.dict.yaml，支持任意 columns 列序与元数据透传)',
     spec: {
       paradigm: 'slm_pinyin',
@@ -357,7 +357,7 @@ export const rimeWubiFormat: FormatPlugin = {
     isBinary: false,
     canImport: true,
     canExport: true,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: 'Rime / 中州韵五笔/形码文本词库 (.dict.yaml，支持任意 columns 列序与元数据透传)',
     spec: {
       paradigm: 'table_code',

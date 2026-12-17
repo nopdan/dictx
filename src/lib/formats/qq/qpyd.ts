@@ -19,7 +19,7 @@ export const qqQpydFormat: FormatPlugin = {
     isBinary: true,
     canImport: true,
     canExport: false,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: 'QQ 拼音 v6 以下 zlib 压缩分类词库 (.qpyd)',
     spec: {
       paradigm: 'slm_pinyin',

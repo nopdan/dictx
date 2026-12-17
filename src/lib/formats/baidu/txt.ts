@@ -14,7 +14,7 @@ export const baiduTxtFormat: FormatPlugin = {
     isBinary: false,
     canImport: true,
     canExport: true,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: "百度拼音文本格式（词条 <TAB> pin'yin <TAB> 词频）",
     spec: {
       paradigm: 'slm_pinyin',
@@ -26,7 +26,7 @@ export const baiduTxtFormat: FormatPlugin = {
         requiresCodeSort: false,
       },
       wordSpec: {},
-      ioDefaults: { encoding: 'utf-8', lineEnding: '\r\n' },
+      ioDefaults: { encoding: 'utf-16le', lineEnding: '\r\n' },
       sections: { importable: ['main'], exportable: ['main'] },
       capabilities: {
         supportsDocMeta: false,
@@ -86,6 +86,6 @@ export const baiduTxtFormat: FormatPlugin = {
       const freq = e.frequency ?? 1;
       lines.push(`${e.word}\t${py}\t${freq}`);
     }
-    return encodeTextLines(lines, options);
+    return encodeTextLines(lines, options, baiduTxtFormat.meta.spec.ioDefaults);
   },
 };

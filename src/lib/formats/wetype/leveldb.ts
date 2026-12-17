@@ -432,7 +432,7 @@ export const wetypeLeveldbFormat: FormatPlugin = {
     isBinary: true,
     canImport: true,
     canExport: true,
-    verificationTier: 'L1',
+    verificationTier: 'L3',
     description:
       '微信输入法 LevelDB 个人词库（支持直接拖入 v5 账户文件夹或 .zip 压缩包，兼容 Windows / macOS 双向读写）',
     spec: {

@@ -29,7 +29,7 @@ export const iflyTxtFormat: FormatPlugin = {
     isBinary: false,
     canImport: true,
     canExport: true,
-    verificationTier: 'L1',
+    verificationTier: 'L3',
     description: '讯飞输入法用户词库文本格式（UTF-8 带官方注释头，2~16 字纯词条）',
     spec: {
       paradigm: 'generic',

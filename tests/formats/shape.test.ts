@@ -51,5 +51,12 @@ describe('独立形码与码表工具（duoduo_txt / jidian_txt / jidian_mb / xi
     expect(detectBestFormat(blRaw, 'bingling.txt')?.formatId).toBe('bingling_txt');
     const blRows = await binglingTxtFormat.import!(blRaw);
     expect(blRows.map((e) => `${e.code}:${e.word}`)).toEqual(['khlg:中国', 'a:工']);
+
+    // 导出必须包含 [CODETABLE] 标记且使用 UTF-16LE（供冰凌客户端与 rose 正确读回）
+    const blOut = await binglingTxtFormat.export!(blRows);
+    expect(blOut[0]).toBe(0xff);
+    expect(blOut[1]).toBe(0xfe);
+    expect(decodeTextAuto(blOut)).toContain('[CODETABLE]');
+    expect(detectBestFormat(blOut, 'out.txt')?.formatId).toBe('bingling_txt');
   });
 });

@@ -15,7 +15,7 @@ export const msUdpFormat: FormatPlugin = {
     isBinary: true,
     canImport: true,
     canExport: true,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: 'Windows 微软输入法用户自定义短语 (.dat，支持 1~9 候选位与时间戳)',
     spec: {
       paradigm: 'phrase_trigger',

@@ -166,12 +166,16 @@ export interface TextOutputOptions {
 }
 
 /** 按指定文本编码与换行符输出字节（所有纯文本导出格式通用） */
-export function encodeTextLines(lines: string[], options?: Record<string, unknown>): Uint8Array {
-  const lineEnding = options?.lineEnding === '\r\n' ? '\r\n' : '\n';
+export function encodeTextLines(
+  lines: string[],
+  options?: Record<string, unknown>,
+  defaults?: TextOutputOptions,
+): Uint8Array {
+  const rawLineEnding = options?.lineEnding ?? defaults?.lineEnding;
+  const lineEnding = rawLineEnding === '\r\n' ? '\r\n' : '\n';
+  const rawEncoding = options?.encoding ?? defaults?.encoding;
   const encoding =
-    options?.encoding === 'utf-16le' || options?.encoding === 'utf-8-bom'
-      ? options.encoding
-      : 'utf-8';
+    rawEncoding === 'utf-16le' || rawEncoding === 'utf-8-bom' ? rawEncoding : 'utf-8';
   const text = `${lines.join(lineEnding)}${lineEnding}`;
 
   if (encoding === 'utf-16le') {
@@ -249,10 +253,12 @@ export function isLikelyBinary(head: Uint8Array): boolean {
 }
 
 export class BinaryReader {
+  private readonly bytes: Uint8Array;
   private readonly view: DataView;
   private offset = 0;
 
-  constructor(private readonly bytes: Uint8Array) {
+  constructor(bytes: Uint8Array) {
+    this.bytes = bytes;
     this.view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   }
 

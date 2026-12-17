@@ -491,7 +491,7 @@ export const kafanWubiBakFormat: FormatPlugin = {
     isBinary: true,
     canImport: true,
     canExport: false,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: '卡饭输入法五笔备份词库 (.dict)',
     spec: {
       paradigm: 'table_code',
@@ -585,7 +585,7 @@ export const kafanPinyinBakFormat: FormatPlugin = {
     isBinary: true,
     canImport: true,
     canExport: false,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: '卡饭输入法拼音备份词库 (.dict)',
     spec: {
       paradigm: 'user_memory',

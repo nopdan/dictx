@@ -132,7 +132,7 @@ export const rimeUserDbFormat: FormatPlugin = {
     isBinary: false,
     canImport: true,
     canExport: true,
-    verificationTier: 'L1',
+    verificationTier: 'L3',
     description: 'Rime 用户词典快照 (.userdb.txt，双向读写，保留 c/d/t 与已删墓碑词)',
     spec: {
       paradigm: 'user_memory',

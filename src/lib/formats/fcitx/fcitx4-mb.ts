@@ -14,7 +14,7 @@ export const fcitx4MbFormat: FormatPlugin = {
     isBinary: true,
     canImport: true,
     canExport: false,
-    verificationTier: 'L2',
+    verificationTier: 'L3',
     description: 'Linux Fcitx4 输入法二进制码表 (.mb)',
     spec: {
       paradigm: 'table_code',

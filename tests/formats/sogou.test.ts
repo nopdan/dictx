@@ -73,7 +73,10 @@ describe('搜狗生态（sogou_scel / sogou_bak / sogou_txt / sogou_phrase）', 
       createEntry('中国', { code: "zhong'guo" }),
       createEntry('输入法', { code: 'shu ru fa' }),
     ]);
-    expect(decodeTextAuto(txtBytes).trim()).toBe("'zhong'guo 中国\n'shu'ru'fa 输入法");
+    expect(txtBytes[0]).toBe(0xef);
+    expect(txtBytes[1]).toBe(0xbb);
+    expect(txtBytes[2]).toBe(0xbf);
+    expect(decodeTextAuto(txtBytes).trim()).toBe("'zhong'guo 中国\r\n'shu'ru'fa 输入法");
     expect(detectBestFormat(txtBytes, 'sogou.txt')?.formatId).toBe('sogou_txt');
     const txtBack = await sogouTxtFormat.import!(txtBytes);
     expect(txtBack.map((e) => `${e.word}:${e.code}`)).toEqual([
