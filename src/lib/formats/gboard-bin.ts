@@ -252,7 +252,7 @@ export const gboardBinFormat: FormatPlugin = {
     id: 'gboardbin',
     name: 'Gboard 二进制词典',
     category: 'pinyin',
-    extensions: ['.dict', ''],
+    extensions: ['.dict'],
     isBinary: true,
     canImport: true,
     canExport: false,

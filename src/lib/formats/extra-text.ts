@@ -114,7 +114,8 @@ export const logcgFormat: FormatPlugin = {
     isBinary: false,
     canImport: true,
     canExport: true,
-    description: 'macOS / iOS 落格输入法扩展词库（词\\t撇号拼音\\t倒序权重，数字越小越靠前）',
+    description:
+      'macOS / iOS 落格输入法扩展词库（词 <TAB> 撇号拼音 <TAB> 倒序权重，数字越小越靠前）',
   },
   sniff(head, filename) {
     const lower = filename.toLowerCase();
@@ -209,7 +210,7 @@ export const metasequoiaFormat: FormatPlugin = {
     canImport: true,
     canExport: true,
     description:
-      '水杉输入法全拼词库 (UTF-8 BOM，词语\\t撇号全拼\\t权重，自动过滤字数与音节不符词条)',
+      '水杉输入法全拼词库 (UTF-8 BOM，词语 <TAB> 撇号全拼 <TAB> 权重，自动过滤字数与音节不符词条)',
   },
   sniff(head, filename) {
     const lower = filename.toLowerCase();
@@ -314,7 +315,7 @@ export const shouxinFormat: FormatPlugin = {
     isBinary: false,
     canImport: true,
     canExport: true,
-    description: '手心输入法纯文本词库 (UTF-16LE，词语\\t撇号拼音\\t词频)',
+    description: '手心输入法纯文本词库 (UTF-16LE，词语 <TAB> 撇号拼音 <TAB> 词频)',
   },
   sniff(head, filename) {
     const lower = filename.toLowerCase();
