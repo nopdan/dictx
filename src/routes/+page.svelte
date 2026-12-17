@@ -1,5 +1,4 @@
 <script lang="ts">
-import { zipSync } from 'fflate';
 import {
   BarChart3,
   Check,
@@ -30,12 +29,14 @@ import {
 } from '#lib/core/convert.ts';
 import type { ExportDiagnosticSummary, QualityMetrics } from '#lib/core/preflight.ts';
 import { createEntry, type EntryRow, type EntrySection, type MapTable } from '#lib/core/types.ts';
-import { listFormats } from '#lib/formats/index.ts';
+import { extractFilesFromDataTransfer } from '#lib/drop-files.ts';
+import { buildFormatExportPayload, stripDictExtension } from '#lib/export-options.ts';
 import {
   type CustomTextOptions,
   createDefaultFormatExportOptions,
   type FormatExportOptions,
-} from '#lib/formats/types.ts';
+} from '#lib/formats/core/types.ts';
+import { listFormats } from '#lib/formats/index.ts';
 import { LIBRARY_MAP_TABLES } from '#lib/library/maps.ts';
 import { OPENCC_MODES } from '#lib/opencc.ts';
 import { loadCustomShuangpinMaps, saveCustomShuangpinMaps } from '#lib/shuangpin-storage.ts';
@@ -128,78 +129,13 @@ let reparseCustomOptions = $state<Partial<CustomTextOptions>>({
   encoding: 'auto',
 });
 
-function stripDictExtension(filename: string): string {
-  return (
-    filename
-      .replace(/\.dict\.yaml$/i, '')
-      .replace(/\.table\.bin$/i, '')
-      .replace(/\.[^.]+$/, '')
-      .trim() || 'dictx-export'
+function buildExportOpts(): Record<string, unknown> {
+  return buildFormatExportPayload(
+    exportFormatId,
+    exportFilename,
+    $state.snapshot(formatExportOptions),
+    $state.snapshot(customExportOptions),
   );
-}
-
-function buildExportOpts(): Record<string, unknown> | undefined {
-  const f = $state.snapshot(formatExportOptions);
-  const baseName = stripDictExtension(exportFilename).replace(/[\\/:*?"<>|]/g, '_');
-  const commonText = {
-    encoding: f.textEncoding,
-    lineEnding: f.textLineEnding,
-  };
-  if (exportFormatId === 'custom_text') {
-    return $state.snapshot(customExportOptions) as Record<string, unknown>;
-  }
-  if (exportFormatId === 'rime_pinyin' || exportFormatId === 'rime_wubi') {
-    return {
-      dictName: baseName,
-      sortMode: f.rimeSortMode,
-      includeFreq: f.rimeIncludeFreq,
-      freqScale: f.rimeFreqScale,
-      ...commonText,
-    };
-  }
-  if (exportFormatId === 'rime_userdb') {
-    return { dictName: baseName, ...commonText };
-  }
-  if (exportFormatId === 'mswb_lex') {
-    return { priorityMode: f.mswbPriorityMode };
-  }
-  if (exportFormatId === 'gboard') {
-    return { localeMode: f.gboardLocaleMode, locale: f.gboardLocale };
-  }
-  if (exportFormatId === 'wetype') {
-    return { wetypeVariant: f.wetypeVariant };
-  }
-  if (exportFormatId === 'scel' || exportFormatId === 'qcel') {
-    return {
-      dictName: f.scelDictName.trim() || baseName,
-      category: f.scelCategory.trim() || undefined,
-      description: f.scelDescription.trim() || undefined,
-      mergeHomophones: f.scelMergeHomophones,
-      unknownSyllable: f.scelUnknownSyllable,
-    };
-  }
-  if (exportFormatId === 'msudp') {
-    return { autoRank: f.msudpAutoRank };
-  }
-  if (exportFormatId === 'mac_plist') {
-    return { duplicateMode: f.macPlistDuplicateMode, ...commonText };
-  }
-  if (exportFormatId === 'duoduo') {
-    return { includeFreq: f.duoduoIncludeFreq, ...commonText };
-  }
-  if (exportFormatId === 'baidu_txt') {
-    return {
-      trailingApostrophe: f.baiduTrailingApostrophe,
-      ...commonText,
-    };
-  }
-  if (exportFormatId === 'user_phrase') {
-    return {
-      phraseStyle: f.userPhraseStyle,
-      ...commonText,
-    };
-  }
-  return commonText;
 }
 
 $effect(() => {
@@ -692,93 +628,13 @@ function onDragLeave(e: DragEvent) {
   if (!e.dataTransfer?.types?.includes('Files')) return;
   dragDepth = Math.max(0, dragDepth - 1);
 }
-async function collectDirectoryEntries(
-  dir: FileSystemDirectoryEntry,
-  prefix = '',
-): Promise<Array<{ path: string; file: File }>> {
-  const reader = dir.createReader();
-  const children: FileSystemEntry[] = [];
-  while (true) {
-    const batch = await new Promise<FileSystemEntry[]>((resolve, reject) =>
-      reader.readEntries(resolve, reject),
-    );
-    if (batch.length === 0) break;
-    children.push(...batch);
-  }
-  const results: Array<{ path: string; file: File }> = [];
-  for (const child of children) {
-    const rel = prefix ? `${prefix}/${child.name}` : child.name;
-    if (child.isFile) {
-      const file = await new Promise<File>((resolve, reject) =>
-        (child as FileSystemFileEntry).file(resolve, reject),
-      );
-      results.push({ path: rel, file });
-    } else if (child.isDirectory) {
-      results.push(...(await collectDirectoryEntries(child as FileSystemDirectoryEntry, rel)));
-    }
-  }
-  return results;
-}
-
-async function handleDroppedDataTransfer(dt: DataTransfer) {
-  const items = Array.from(dt.items ?? []);
-  const entries = items
-    .map((item) => item.webkitGetAsEntry?.() ?? null)
-    .filter((entry): entry is FileSystemEntry => entry !== null);
-
-  const hasDir = entries.some((entry) => entry.isDirectory);
-  if (!hasDir) {
-    if (dt.files?.length) await handleIncomingFiles(dt.files);
-    return;
-  }
-
-  const incoming: File[] = [];
-  for (const entry of entries) {
-    if (entry.isFile) {
-      const file = await new Promise<File>((resolve, reject) =>
-        (entry as FileSystemFileEntry).file(resolve, reject),
-      );
-      incoming.push(file);
-    } else if (entry.isDirectory) {
-      const dirFiles = await collectDirectoryEntries(entry as FileSystemDirectoryEntry, entry.name);
-      const looksLikeLevelDb = dirFiles.some(({ path }) => {
-        const base = path.split('/').pop() ?? '';
-        const lower = base.toLowerCase();
-        return (
-          base === 'CURRENT' ||
-          base.startsWith('MANIFEST-') ||
-          lower.endsWith('.ldb') ||
-          lower.endsWith('.sst') ||
-          lower.endsWith('.log')
-        );
-      });
-      if (looksLikeLevelDb) {
-        const zipMap: Record<string, Uint8Array> = {};
-        for (const item of dirFiles) {
-          zipMap[item.path] = new Uint8Array(await item.file.arrayBuffer());
-        }
-        const zipBytes = zipSync(zipMap, { level: 0 });
-        incoming.push(
-          new File([zipBytes.buffer as ArrayBuffer], `${entry.name}.wetype.zip`, {
-            type: 'application/zip',
-          }),
-        );
-      } else {
-        for (const item of dirFiles) incoming.push(item.file);
-      }
-    }
-  }
-
-  if (incoming.length > 0) {
-    await handleIncomingFiles(incoming);
-  }
-}
-
 function onDrop(e: DragEvent) {
   if (!e.dataTransfer?.files?.length && !e.dataTransfer?.items?.length) return;
   e.preventDefault();
   dragDepth = 0;
-  void handleDroppedDataTransfer(e.dataTransfer);
+  void extractFilesFromDataTransfer(e.dataTransfer).then((files) => {
+    if (files.length > 0) void handleIncomingFiles(files);
+  });
 }
 
 let activeError = $derived(importError || pipelineError);

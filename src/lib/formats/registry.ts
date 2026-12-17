@@ -1,58 +1,58 @@
-import { baiduBakFormat } from './baidu-bak.ts';
-import { baiduBcdFormat, baiduBdictFormat } from './baidu-bdict.ts';
-import { baiduDefFormat } from './baidu-def.ts';
-import { isLikelyBinary } from './binary.ts';
-import { customTextFormat } from './custom-text.ts';
-import { doubaoFormat } from './doubao.ts';
-import {
-  iflyFormat,
-  logcgFormat,
-  metasequoiaFormat,
-  qqPhraseFormat,
-  shouxinFormat,
-} from './extra-text.ts';
-import { gboardFormat } from './gboard.ts';
-import { gboardBinFormat } from './gboard-bin.ts';
-import { jiajiaFormat } from './jiajia.ts';
-import { kafanPinyinBakFormat, kafanWubiBakFormat } from './kafan.ts';
-import { libimeFormat } from './libime.ts';
-import { libimeBinFormat } from './libime-bin.ts';
-import { macPlistFormat } from './mac-plist.ts';
-import { fcitx4MbFormat, jidianMbFormat } from './mb.ts';
-import { mspyUdlFormat } from './mspy-udl.ts';
-import { msudpFormat } from './msudp.ts';
-import { mswbLexFormat } from './mswb-lex.ts';
-import {
-  baiduShoujiFormat,
-  baiduTxtFormat,
-  binglingFormat,
-  csvFormat,
-  duoduoFormat,
-  googleTxtFormat,
-  jidianFormat,
-  jsonFormat,
-  qqTxtFormat,
-  sogouTxtFormat,
-  userPhraseFormat,
-  wordsOnlyFormat,
-  xiaoxiaoFormat,
-} from './presets.ts';
-import { qqQpydFormat } from './qq-qpyd.ts';
-import { rimePinyinFormat, rimeWubiFormat } from './rime.ts';
-import { rimeTablePinyinFormat, rimeTableWubiFormat } from './rime-table.ts';
-import { rimeUserDbFormat } from './rime-userdb.ts';
-import { qqQcelFormat, sogouScelFormat } from './scel.ts';
-import { sogouBakFormat } from './sogou-bak.ts';
-import { getFormatSpec } from './specs.ts';
+import { applePlistFormat } from './apple/plist.ts';
+import { baiduBakFormat } from './baidu/bak.ts';
+import { baiduBcdFormat } from './baidu/bcd.ts';
+import { baiduBdictFormat } from './baidu/bdict.ts';
+import { baiduDefFormat } from './baidu/def.ts';
+import { baiduTableFormat } from './baidu/table.ts';
+import { baiduTxtFormat } from './baidu/txt.ts';
+import { isLikelyBinary } from './core/binary.ts';
 import {
   computeSectionStats,
+  DEFAULT_FORMAT_SPEC,
   type DictDocument,
   type FormatMeta,
   type FormatPlugin,
+  type FormatSpec,
   type SniffResult,
-} from './types.ts';
-import { weTypeFormat } from './wetype.ts';
-import { ziguangUwlFormat } from './ziguang-uwl.ts';
+} from './core/types.ts';
+import { doubaoUsrFormat } from './doubao/usr.ts';
+import { fcitx4MbFormat } from './fcitx/fcitx4-mb.ts';
+import { fcitx5LibimeDictFormat } from './fcitx/libime-dict.ts';
+import { fcitx5LibimeTxtFormat } from './fcitx/libime-txt.ts';
+import { csvFormat } from './generic/csv.ts';
+import { customTextFormat } from './generic/custom-text.ts';
+import { jsonFormat } from './generic/json.ts';
+import { wordsOnlyFormat } from './generic/words.ts';
+import { gboardBinFormat } from './google/gboard-bin.ts';
+import { gboardZipFormat } from './google/gboard-zip.ts';
+import { googlePinyinTxtFormat } from './google/google-pinyin-txt.ts';
+import { msPinyinUdlFormat } from './microsoft/pinyin-udl.ts';
+import { msUdpFormat } from './microsoft/udp.ts';
+import { msWubiLexFormat } from './microsoft/wubi-lex.ts';
+import { iflyTxtFormat } from './other/ifly.ts';
+import { jiajiaTxtFormat } from './other/jiajia.ts';
+import { kafanPinyinBakFormat, kafanWubiBakFormat } from './other/kafan.ts';
+import { logcgTxtFormat } from './other/logcg.ts';
+import { metasequoiaTxtFormat } from './other/metasequoia.ts';
+import { shouxinTxtFormat } from './other/shouxin.ts';
+import { ziguangUwlFormat } from './other/ziguang-uwl.ts';
+import { qqPhraseFormat } from './qq/phrase.ts';
+import { qqQcelFormat } from './qq/qcel.ts';
+import { qqQpydFormat } from './qq/qpyd.ts';
+import { qqTxtFormat } from './qq/txt.ts';
+import { rimeTablePinyinFormat, rimeTableWubiFormat } from './rime/table-bin.ts';
+import { rimeUserDbFormat } from './rime/userdb.ts';
+import { rimePinyinFormat, rimeWubiFormat } from './rime/yaml.ts';
+import { binglingTxtFormat } from './shape/bingling.ts';
+import { duoduoTxtFormat } from './shape/duoduo.ts';
+import { jidianMbFormat } from './shape/jidian-mb.ts';
+import { jidianTxtFormat } from './shape/jidian-txt.ts';
+import { xiaoxiaoTxtFormat } from './shape/xiaoxiao.ts';
+import { sogouBakFormat } from './sogou/bak.ts';
+import { sogouPhraseFormat } from './sogou/phrase.ts';
+import { sogouScelFormat } from './sogou/scel.ts';
+import { sogouTxtFormat } from './sogou/txt.ts';
+import { wetypeLeveldbFormat } from './wetype/leveldb.ts';
 
 const ALL_FORMATS: FormatPlugin[] = [
   // 二进制拼音
@@ -63,29 +63,29 @@ const ALL_FORMATS: FormatPlugin[] = [
   baiduBcdFormat,
   baiduBakFormat,
   qqQpydFormat,
-  mspyUdlFormat,
-  doubaoFormat,
-  weTypeFormat,
+  msPinyinUdlFormat,
+  doubaoUsrFormat,
+  wetypeLeveldbFormat,
   ziguangUwlFormat,
   kafanPinyinBakFormat,
-  gboardFormat,
+  gboardZipFormat,
   gboardBinFormat,
-  libimeBinFormat,
+  fcitx5LibimeDictFormat,
   rimeTablePinyinFormat,
   // 纯文本拼音
   rimePinyinFormat,
   rimeUserDbFormat,
-  libimeFormat,
-  googleTxtFormat,
-  jiajiaFormat,
+  fcitx5LibimeTxtFormat,
+  googlePinyinTxtFormat,
+  jiajiaTxtFormat,
   sogouTxtFormat,
   baiduTxtFormat,
   qqTxtFormat,
-  logcgFormat,
-  metasequoiaFormat,
-  shouxinFormat,
+  logcgTxtFormat,
+  metasequoiaTxtFormat,
+  shouxinTxtFormat,
   // 二进制五笔/形码
-  mswbLexFormat,
+  msWubiLexFormat,
   baiduDefFormat,
   jidianMbFormat,
   fcitx4MbFormat,
@@ -93,27 +93,23 @@ const ALL_FORMATS: FormatPlugin[] = [
   rimeTableWubiFormat,
   // 纯文本五笔/形码
   rimeWubiFormat,
-  duoduoFormat,
-  jidianFormat,
-  xiaoxiaoFormat,
-  baiduShoujiFormat,
-  binglingFormat,
+  duoduoTxtFormat,
+  jidianTxtFormat,
+  xiaoxiaoTxtFormat,
+  baiduTableFormat,
+  binglingTxtFormat,
   // 自定义短语
-  msudpFormat,
-  macPlistFormat,
+  msUdpFormat,
+  applePlistFormat,
   qqPhraseFormat,
-  userPhraseFormat,
+  sogouPhraseFormat,
   // 纯词组与通用
-  iflyFormat,
+  iflyTxtFormat,
   wordsOnlyFormat,
   csvFormat,
   jsonFormat,
   customTextFormat,
 ];
-
-for (const plugin of ALL_FORMATS) {
-  plugin.meta.spec = getFormatSpec(plugin.meta.id);
-}
 
 const FORMAT_MAP = new Map<string, FormatPlugin>(ALL_FORMATS.map((f) => [f.meta.id, f]));
 
@@ -123,6 +119,10 @@ export function listFormats(): FormatMeta[] {
 
 export function getFormat(id: string): FormatPlugin | undefined {
   return FORMAT_MAP.get(id);
+}
+
+export function getFormatSpec(formatId: string): FormatSpec {
+  return FORMAT_MAP.get(formatId)?.meta.spec ?? DEFAULT_FORMAT_SPEC;
 }
 
 /** 统一结构化导入：保留元数据、逻辑分区与解析提示 */
@@ -152,7 +152,7 @@ export async function exportFormatDocument(
   doc: DictDocument,
   options?: Record<string, unknown>,
 ): Promise<Uint8Array> {
-  const spec = getFormatSpec(plugin.meta.id);
+  const spec = plugin.meta.spec;
   const resolvedOptions: Record<string, unknown> = { ...(options ?? {}) };
   if (!resolvedOptions.encoding || resolvedOptions.encoding === 'formatDefault') {
     resolvedOptions.encoding = spec.ioDefaults.encoding;
@@ -170,9 +170,7 @@ export async function exportFormatDocument(
   return plugin.export(doc.entries, resolvedOptions);
 }
 
-/**
- * 自动嗅探上传文件的词库格式，按置信度降序返回候选列表
- */
+/** 自动嗅探上传文件的词库格式，按置信度降序返回候选列表 */
 export function detectFormats(data: Uint8Array, filename: string): SniffResult[] {
   const head = data.subarray(0, Math.min(data.byteLength, 8192));
   const binary = isLikelyBinary(head);

@@ -662,7 +662,7 @@ describe('极简词库转换管线 runConvertPipeline', () => {
     expect(imewlTokens.length).toBe(4);
 
     // 4. 双拼 4 码定长 + 格式联动分隔符（跟随目标格式自动输出空格 / 撇号 / 无分隔）
-    const sp4Opts = createDefaultConvertOptions('mswb_lex');
+    const sp4Opts = createDefaultConvertOptions('ms_wubi_lex');
     sp4Opts.reencode.mode = 'shuangpin';
     sp4Opts.reencode.shuangpinId = 'lib_map_xiaohe';
     sp4Opts.reencode.shuangpinStyle = 'fixed4';
@@ -691,7 +691,7 @@ describe('极简词库转换管线 runConvertPipeline', () => {
     // 目标格式联动分隔符：baidu_txt 自动撇号，gboard 自动无分隔，rime_pinyin 自动空格
     for (const [fmtId, expectedCode] of [
       ['baidu_txt', "zhong'guo"],
-      ['gboard', 'zhongguo'],
+      ['gboard_zip', 'zhongguo'],
       ['rime_pinyin', 'zhong guo'],
     ] as const) {
       const autoSepOpts = createDefaultConvertOptions(fmtId);
@@ -716,7 +716,7 @@ describe('极简词库转换管线 runConvertPipeline', () => {
     const scelMeta = {
       id: 's1',
       name: 'sogou.scel',
-      formatId: 'scel',
+      formatId: 'sogou_scel',
       formatName: '搜狗细胞词库',
       isBinary: true,
       rowCount: 100,
@@ -726,17 +726,17 @@ describe('极简词库转换管线 runConvertPipeline', () => {
     };
     const gboardMeta = {
       ...scelMeta,
-      formatId: 'gboard',
+      formatId: 'gboard_zip',
       formatName: 'Gboard 个人字典',
     };
     const wubiMeta = {
       ...scelMeta,
-      formatId: 'mswb_lex',
+      formatId: 'ms_wubi_lex',
       formatName: '微软五笔词库',
     };
     const baseOpts = createDefaultConvertOptions();
 
-    const pyToWubi = assessFormatLink([scelMeta], 'mswb_lex', baseOpts);
+    const pyToWubi = assessFormatLink([scelMeta], 'ms_wubi_lex', baseOpts);
     expect(pyToWubi.status).toBe('needs_recode');
     expect(pyToWubi.primaryAction?.patch.mode).toBe('char-table');
     expect(pyToWubi.secondaryAction?.patch.mode).toBe('shuangpin');
@@ -746,7 +746,7 @@ describe('极简词库转换管线 runConvertPipeline', () => {
     expect(compactToRime.status).toBe('needs_recode');
     expect(compactToRime.primaryAction?.patch.pinyinScope).toBe('segmentCompact');
 
-    const wubiToScel = assessFormatLink([wubiMeta], 'scel', baseOpts);
+    const wubiToScel = assessFormatLink([wubiMeta], 'sogou_scel', baseOpts);
     expect(wubiToScel.status).toBe('needs_recode');
     expect(wubiToScel.primaryAction?.patch.mode).toBe('pinyin');
     expect(wubiToScel.primaryAction?.patch.pinyinScope).toBe('overwrite');
@@ -818,7 +818,7 @@ describe('极简词库转换管线 runConvertPipeline', () => {
 
     const lexReport = runExportPreflight(
       [createEntry('中国', { code: 'zhong guo', codeKind: 'pinyin' })],
-      'mswb_lex',
+      'ms_wubi_lex',
     );
     expect(lexReport.diagnostics.some((d) => d.id === 'cross_pinyin_to_shape')).toBe(true);
 
@@ -830,17 +830,17 @@ describe('极简词库转换管线 runConvertPipeline', () => {
 
     const scelReport = runExportPreflight(
       [createEntry('中国', { code: "zhong'guo" }), createEntry('自定义', { code: 'khlg' })],
-      'scel',
+      'sogou_scel',
       { unknownSyllable: 'phrase' },
     );
     expect(scelReport.routedToPhraseCount).toBe(1);
     expect(scelReport.diagnostics.some((d) => d.id === 'unknown_sogou_syllable')).toBe(true);
 
-    const jdReport = runExportPreflight([createEntry('hello world', 'hw')], 'jidian');
+    const jdReport = runExportPreflight([createEntry('hello world', 'hw')], 'jidian_txt');
     expect(jdReport.diagnostics.some((d) => d.id === 'word_whitespace')).toBe(true);
 
     const msudpMany = Array.from({ length: 11 }, (_, i) => createEntry(`词${i}`, 'aa'));
-    const msudpReport = runExportPreflight(msudpMany, 'msudp');
+    const msudpReport = runExportPreflight(msudpMany, 'ms_udp');
     expect(msudpReport.diagnostics.some((d) => d.id === 'rank_overflow' && d.count === 2)).toBe(
       true,
     );

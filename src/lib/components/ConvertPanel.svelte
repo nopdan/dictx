@@ -21,8 +21,8 @@ import {
 import { assessFormatLink } from '../core/format-link.ts';
 import type { ExportDiagnosticSummary } from '../core/preflight.ts';
 import type { EntrySection, MapTable } from '../core/types.ts';
+import type { CustomTextOptions, FormatExportOptions } from '../formats/core/types.ts';
 import { getFormat, getFormatSpec } from '../formats/index.ts';
-import type { CustomTextOptions, FormatExportOptions } from '../formats/types.ts';
 import { LIBRARY_MAP_TABLES } from '../library/maps.ts';
 import type {
   CustomCharsetMeta,
@@ -168,16 +168,16 @@ const defaultEolLabel = $derived(selectedFmtSpec.ioDefaults.lineEnding === '\r\n
 const hasFormatSpecificOptions = $derived(
   exportFormatId === 'rime_pinyin' ||
     exportFormatId === 'rime_wubi' ||
-    exportFormatId === 'mswb_lex' ||
-    exportFormatId === 'gboard' ||
-    exportFormatId === 'wetype' ||
-    exportFormatId === 'scel' ||
-    exportFormatId === 'qcel' ||
-    exportFormatId === 'msudp' ||
-    exportFormatId === 'mac_plist' ||
-    exportFormatId === 'duoduo' ||
+    exportFormatId === 'ms_wubi_lex' ||
+    exportFormatId === 'gboard_zip' ||
+    exportFormatId === 'wetype_leveldb' ||
+    exportFormatId === 'sogou_scel' ||
+    exportFormatId === 'qq_qcel' ||
+    exportFormatId === 'ms_udp' ||
+    exportFormatId === 'apple_plist' ||
+    exportFormatId === 'duoduo_txt' ||
     exportFormatId === 'baidu_txt' ||
-    exportFormatId === 'user_phrase',
+    exportFormatId === 'sogou_phrase',
 );
 
 const needsRankTip = $derived(
@@ -539,7 +539,7 @@ function patchFormatExport(partial: Partial<FormatExportOptions>) {
                       </select>
                     </label>
                   {/if}
-                {:else if exportFormatId === 'mswb_lex'}
+                {:else if exportFormatId === 'ms_wubi_lex'}
                   <label class="flex items-center justify-between gap-2">
                     <span class="shrink-0 text-slate-500">倒序优先级</span>
                     <select
@@ -556,7 +556,7 @@ function patchFormatExport(partial: Partial<FormatExportOptions>) {
                       <option value="preserveRaw">保留原 .lex 优先级</option>
                     </select>
                   </label>
-                {:else if exportFormatId === 'gboard'}
+                {:else if exportFormatId === 'gboard_zip'}
                   <label class="flex items-center justify-between gap-2">
                     <span class="shrink-0 text-slate-500">语言标签</span>
                     <select
@@ -588,7 +588,7 @@ function patchFormatExport(partial: Partial<FormatExportOptions>) {
                       <option value="auto">按汉字自动判断</option>
                     </select>
                   </label>
-                {:else if exportFormatId === 'wetype'}
+                {:else if exportFormatId === 'wetype_leveldb'}
                   <label class="flex items-center justify-between gap-2">
                     <span class="shrink-0 text-slate-500">目标平台</span>
                     <select
@@ -606,7 +606,7 @@ function patchFormatExport(partial: Partial<FormatExportOptions>) {
                   <p class="text-[11px] leading-relaxed text-slate-400">
                     导出为标准 LevelDB 目录压缩包（含 CURRENT / MANIFEST / .log），请退出微信输入法后解压替换账户目录。
                   </p>
-                {:else if exportFormatId === 'scel' || exportFormatId === 'qcel'}
+                {:else if exportFormatId === 'sogou_scel' || exportFormatId === 'qq_qcel'}
                   <label class="flex items-center justify-between gap-2">
                     <span class="shrink-0 text-slate-500">表外音节</span>
                     <select
@@ -632,7 +632,7 @@ function patchFormatExport(partial: Partial<FormatExportOptions>) {
                         patchFormatExport({ scelDictName: e.currentTarget.value || undefined })}
                     />
                   </label>
-                {:else if exportFormatId === 'msudp'}
+                {:else if exportFormatId === 'ms_udp'}
                   <label class="flex cursor-pointer items-center gap-2 text-slate-700 dark:text-slate-300">
                     <input
                       type="checkbox"
@@ -642,7 +642,7 @@ function patchFormatExport(partial: Partial<FormatExportOptions>) {
                     />
                     <span>同码冲突时自动顺延候位（1~9 防覆盖）</span>
                   </label>
-                {:else if exportFormatId === 'mac_plist'}
+                {:else if exportFormatId === 'apple_plist'}
                   <label class="flex items-center justify-between gap-2">
                     <span class="shrink-0 text-slate-500">重复触发码</span>
                     <select
@@ -659,7 +659,7 @@ function patchFormatExport(partial: Partial<FormatExportOptions>) {
                       <option value="keepAll">原样保留（可能覆盖）</option>
                     </select>
                   </label>
-                {:else if exportFormatId === 'duoduo'}
+                {:else if exportFormatId === 'duoduo_txt'}
                   <label class="flex cursor-pointer items-center gap-2 text-slate-700 dark:text-slate-300">
                     <input
                       type="checkbox"
@@ -681,7 +681,7 @@ function patchFormatExport(partial: Partial<FormatExportOptions>) {
                     />
                     <span>拼音末尾附带撇号 '（百度官方规范）</span>
                   </label>
-                {:else if exportFormatId === 'user_phrase'}
+                {:else if exportFormatId === 'sogou_phrase'}
                   <label class="flex items-center justify-between gap-2">
                     <span class="text-slate-500">短语行格式</span>
                     <select

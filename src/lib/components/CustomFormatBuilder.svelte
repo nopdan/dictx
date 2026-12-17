@@ -1,7 +1,7 @@
 <script lang="ts">
 import { createEntry } from '../core/types.ts';
-import { formatCustomTextEntries, parseCustomTextString } from '../formats/custom-text.ts';
-import type { CustomFieldSpec, CustomTextOptions } from '../formats/types.ts';
+import type { CustomFieldSpec, CustomTextOptions } from '../formats/core/types.ts';
+import { formatCustomTextEntries, parseCustomTextString } from '../formats/generic/custom-text.ts';
 
 interface Props {
   direction: 'import' | 'export';

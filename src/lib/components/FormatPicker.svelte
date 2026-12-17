@@ -1,7 +1,7 @@
 <script lang="ts">
 import { Check, ChevronDown, Search, X } from 'lucide-svelte';
+import type { FormatMeta } from '../formats/core/types.ts';
 import { CODE_KIND_LABELS, getFormatSpec, listFormats } from '../formats/index.ts';
-import type { FormatMeta } from '../formats/types.ts';
 
 interface Props {
   value: string;
@@ -13,10 +13,10 @@ let { value, onChange }: Props = $props();
 const QUICK_CHIPS = [
   { id: 'rime_pinyin', label: 'Rime 拼音' },
   { id: 'rime_wubi', label: 'Rime 形码' },
-  { id: 'mswb_lex', label: '微软五笔' },
-  { id: 'msudp', label: '微软短语' },
-  { id: 'gboard', label: 'Gboard' },
-  { id: 'scel', label: '搜狗细胞' },
+  { id: 'ms_wubi_lex', label: '微软五笔' },
+  { id: 'ms_udp', label: '微软短语' },
+  { id: 'gboard_zip', label: 'Gboard' },
+  { id: 'sogou_scel', label: '搜狗细胞' },
 ] as const;
 
 const GROUP_META: Array<{ key: FormatMeta['category']; label: string }> = [

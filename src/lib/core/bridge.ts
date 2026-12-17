@@ -1,4 +1,4 @@
-import { resolveSogouPinyinIndex } from '../formats/scel.ts';
+import { resolveSogouPinyinIndex } from '../formats/core/codecs/scel-codec.ts';
 import { toRunes } from './types.ts';
 
 function isHanChar(ch: string): boolean {

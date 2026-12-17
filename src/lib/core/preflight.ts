@@ -1,5 +1,5 @@
-import { resolveSogouPinyinIndex } from '../formats/scel.ts';
-import { getFormatSpec } from '../formats/specs.ts';
+import { resolveSogouPinyinIndex } from '../formats/core/codecs/scel-codec.ts';
+import { getFormatSpec } from '../formats/registry.ts';
 import { isLikelyCompactPinyin } from './bridge.ts';
 import { type EntryRow, toRunes } from './types.ts';
 
@@ -69,7 +69,7 @@ export interface QualityMetrics {
 const MACRO_PATTERN =
   /\$(?:year|month|day|hour|fullhour|minute|second|weekday|weekday_cn|year_yy|month_mm|day_dd)\b|#\([^)]+\)/i;
 
-const MULTILINE_SAFE_FORMATS = new Set(['msudp', 'mac_plist', 'json', 'csv']);
+const MULTILINE_SAFE_FORMATS = new Set(['ms_udp', 'apple_plist', 'json', 'csv']);
 
 export function computeQualityMetrics(rows: EntryRow[]): QualityMetrics {
   let codedCount = 0;
@@ -218,7 +218,7 @@ export function runExportPreflight(
     if (row.word.includes('\n') && !MULTILINE_SAFE_FORMATS.has(formatId)) {
       multilineWordIdx.push(i);
     }
-    if (MACRO_PATTERN.test(row.word) && formatId !== 'user_phrase' && formatId !== 'json') {
+    if (MACRO_PATTERN.test(row.word) && formatId !== 'sogou_phrase' && formatId !== 'json') {
       macroWordIdx.push(i);
     }
     if (wordSpec.forbidWhitespace && /\s/.test(row.word)) {
@@ -259,7 +259,7 @@ export function runExportPreflight(
       codeSpec.kind === 'compact_pinyin'
     ) {
       const normalized =
-        formatId === 'mswb_lex' ? rawCode.toLowerCase().replace(/[^a-z]/g, '') : cleanCompact;
+        formatId === 'ms_wubi_lex' ? rawCode.toLowerCase().replace(/[^a-z]/g, '') : cleanCompact;
 
       if (codeSpec.required && !normalized) {
         invalidCodeCharsIdx.push(i);
@@ -275,15 +275,15 @@ export function runExportPreflight(
         if (
           codePattern &&
           rawCode &&
-          !codePattern.test(formatId === 'mswb_lex' ? rawCode.toLowerCase() : cleanCompact)
+          !codePattern.test(formatId === 'ms_wubi_lex' ? rawCode.toLowerCase() : cleanCompact)
         ) {
           invalidCodeCharsIdx.push(i);
-          if (formatId === 'def') skipped = true;
+          if (formatId === 'baidu_def') skipped = true;
         }
       }
 
       if (!skipped && normalized && orderSpec.maxRank) {
-        const key = formatId === 'mswb_lex' ? normalized.slice(0, 4) : normalized;
+        const key = formatId === 'ms_wubi_lex' ? normalized.slice(0, 4) : normalized;
         let bucket = codeBuckets.get(key);
         if (!bucket) {
           bucket = [];
@@ -331,7 +331,7 @@ export function runExportPreflight(
         dupShortcutExtraCount += bucket.length - 1;
       }
     }
-    if (formatId === 'mac_plist' && plistDupMode !== 'keepAll') {
+    if (formatId === 'apple_plist' && plistDupMode !== 'keepAll') {
       exportableCount = Math.max(0, exportableCount - dupShortcutExtraCount);
     }
   } else if (orderSpec.maxRank && orderSpec.maxRank > 1) {
@@ -350,7 +350,7 @@ export function runExportPreflight(
       severity: 'error',
       title: `${crossPinyinToShapeIdx.length} 条仍是拼音编码，与目标形码格式不兼容`,
       detail:
-        formatId === 'mswb_lex'
+        formatId === 'ms_wubi_lex'
           ? '直接导出会把拼音截断成前 4 字母写入 .lex，建议先切换为五笔/形码重新编码'
           : '目标格式为查表型形码码表，直接导出会写入拼音串，建议切换为形码重新编码',
       count: crossPinyinToShapeIdx.length,
@@ -424,7 +424,7 @@ export function runExportPreflight(
       severity: 'warn',
       title: `${tooLongCodeIdx.length} 条编码超过目标上限（≤ ${codeSpec.maxLen ?? codeSpec.maxCodeBytes}）`,
       detail:
-        formatId === 'mswb_lex'
+        formatId === 'ms_wubi_lex'
           ? '微软五笔 .lex 仅支持 1~4 码，超出部分导出时会被截断'
           : '超出目标格式单条编码长度限制',
       count: tooLongCodeIdx.length,
@@ -438,7 +438,7 @@ export function runExportPreflight(
       severity: 'warn',
       title: `${invalidCodeCharsIdx.length} 条编码含目标格式不支持的字符`,
       detail:
-        formatId === 'mswb_lex'
+        formatId === 'ms_wubi_lex'
           ? '微软五笔 .lex 仅支持小写字母 a-z，非字母字符会被清理'
           : '编码包含目标格式限制字符，导出前建议检查修正',
       count: invalidCodeCharsIdx.length,

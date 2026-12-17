@@ -6,7 +6,7 @@ import type {
   DictDocMeta,
   FormatCodeKind,
   SectionStats,
-} from '../formats/types.ts';
+} from '../formats/core/types.ts';
 
 export type ResultFilterMode = 'all' | 'empty' | 'duplicate' | 'missing' | `diagnostic:${string}`;
 

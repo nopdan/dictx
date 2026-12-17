@@ -305,7 +305,7 @@ function buildRunResult(durationMs = 0): ConvertRunResult {
 
 function resolveAutoFormat(bytes: Uint8Array, filename: string): string {
   const best = detectBestFormat(bytes.subarray(0, 8192), filename);
-  return best?.formatId ?? 'duoduo';
+  return best?.formatId ?? 'duoduo_txt';
 }
 
 async function handleRequest(
@@ -740,7 +740,7 @@ async function handleRequest(
           '',
           ...sample.slice(0, 20).map((r, i) => {
             const code =
-              req.formatId === 'mswb_lex'
+              req.formatId === 'ms_wubi_lex'
                 ? r.code
                     .toLowerCase()
                     .replace(/[^a-z]/g, '')

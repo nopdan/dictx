@@ -1,5 +1,5 @@
+import type { FormatCodeKind, FormatParadigm, FormatSpec } from '../formats/core/types.ts';
 import { getFormat, getFormatSpec } from '../formats/index.ts';
-import type { FormatCodeKind, FormatParadigm, FormatSpec } from '../formats/types.ts';
 import type { SourceFileMeta } from '../worker/protocol.ts';
 import type { ConvertOptions, ReencodeMode } from './convert.ts';
 

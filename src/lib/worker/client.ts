@@ -1,6 +1,6 @@
 import type { ConvertOptions, SourceRole } from '../core/convert.ts';
 import type { EntryRow, EntrySection } from '../core/types.ts';
-import type { CustomTextOptions } from '../formats/types.ts';
+import type { CustomTextOptions } from '../formats/core/types.ts';
 import type {
   ConvertRunResult,
   CustomCharsetMeta,

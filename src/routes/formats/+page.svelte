@@ -7,6 +7,7 @@ import {
   listFormats,
   ORDER_MECHANISM_LABELS,
   PARADIGM_LABELS,
+  VERIFICATION_TIER_LABELS,
 } from '#lib/formats/index.ts';
 import { getEffectiveScheme, toggleColorScheme } from '#lib/theme.ts';
 
@@ -80,6 +81,7 @@ $effect(() => {
                     <th>默认编码</th>
                     <th class="text-center">导入</th>
                     <th class="text-center">导出</th>
+                    <th>验证等级</th>
                     <th>说明与限制</th>
                   </tr>
                 </thead>
@@ -125,6 +127,17 @@ $effect(() => {
                         {:else}
                           <Minus class="mx-auto h-4 w-4 text-slate-300 dark:text-slate-700" />
                         {/if}
+                      </td>
+                      <td class="whitespace-nowrap">
+                        <span
+                          class="inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-medium {fmt.verificationTier === 'L3'
+                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                            : fmt.verificationTier === 'L2'
+                              ? 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300'
+                              : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}"
+                        >
+                          {VERIFICATION_TIER_LABELS[fmt.verificationTier]}
+                        </span>
                       </td>
                       <td class="text-xs text-slate-600 dark:text-slate-300">
                         <div>{fmt.description}</div>
