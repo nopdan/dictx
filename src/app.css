@@ -1,0 +1,581 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    font-size: 16px;
+    color-scheme: light dark;
+    font-family:
+      "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Segoe UI", system-ui,
+      -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  :root:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  body {
+    font-size: 13.5px;
+    line-height: 1.45;
+    background-color: #f8fafc;
+    color: #0f172a;
+    overflow: hidden;
+  }
+
+  .dark body {
+    background-color: #020617;
+    color: #f1f5f9;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", ui-monospace, monospace;
+  }
+}
+
+@layer components {
+  /* 原生模态框（遵循 dialog 指南：阻止背景滚动穿透） */
+  dialog.dictx-modal {
+    margin: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    max-width: min(92vw, 760px);
+    max-height: 88dvh;
+    overflow: visible;
+  }
+
+  dialog.dictx-modal:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog.dictx-modal::backdrop {
+    background-color: rgb(15 23 42 / 0.45);
+    backdrop-filter: blur(2px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  /* 格式矩阵页表格 */
+  .dict-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+  }
+
+  .dict-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    text-align: left;
+    font-weight: 600;
+    font-size: 12.5px;
+    color: #475569;
+    background-color: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 6px 12px;
+    white-space: nowrap;
+  }
+
+  .dark .dict-table th {
+    color: #94a3b8;
+    background-color: #111827;
+    border-bottom-color: #1e293b;
+  }
+
+  .dict-table td {
+    padding: 5px 12px;
+    height: 31px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+  }
+
+  .dark .dict-table td {
+    border-bottom-color: #1e293b;
+  }
+
+  .dict-table tbody tr:hover td {
+    background-color: #f8fafc;
+  }
+
+  .dark .dict-table tbody tr:hover td {
+    background-color: rgb(30 41 59 / 0.45);
+  }
+
+  /* 桌面精致尺度控件（放于 @layer components，确保 Tailwind utilities 可正常覆写高度/内边距/字号） */
+  .ui-input,
+  .ui-select {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 13px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    color: #0f172a;
+    outline: none;
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .ui-select {
+    cursor: pointer;
+    min-width: 0;
+  }
+
+  .dark .ui-input,
+  .dark .ui-select {
+    border-color: #334155;
+    background-color: #0f172a;
+    color: #f1f5f9;
+  }
+
+  .ui-input:hover:where(:not(:disabled)),
+  .ui-select:hover:where(:not(:disabled)) {
+    border-color: #94a3b8;
+  }
+
+  .ui-input:focus,
+  .ui-select:focus,
+  .ui-select:focus-visible {
+    border-color: #4f46e5;
+    box-shadow: 0 0 0 2.5px rgb(79 70 229 / 0.16);
+  }
+
+  .dark .ui-input:hover:where(:not(:disabled)),
+  .dark .ui-select:hover:where(:not(:disabled)) {
+    border-color: #475569;
+  }
+
+  .dark .ui-input:focus,
+  .dark .ui-select:focus,
+  .dark .ui-select:focus-visible {
+    border-color: #4f46e5;
+    box-shadow: 0 0 0 2.5px rgb(79 70 229 / 0.22);
+  }
+
+  /* 现代原生自定义下拉框（遵循 branded-select-styling 指南，保留完整无障碍与键盘语义） */
+  @supports (appearance: base-select) {
+    .ui-select,
+    .ui-select::picker(select) {
+      appearance: base-select;
+    }
+
+    .ui-select {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 0 9px;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ui-select::picker-icon {
+      content: "";
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      margin-left: auto;
+      background-color: #64748b;
+      mask:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+        no-repeat center / contain;
+      transition: rotate 0.16s ease;
+    }
+
+    .dark .ui-select::picker-icon {
+      background-color: #94a3b8;
+    }
+
+    .ui-select:open::picker-icon {
+      rotate: 180deg;
+    }
+
+    .ui-select::picker(select) {
+      margin-block: 4px;
+      padding: 4px;
+      min-width: anchor-size(width);
+      max-height: min(320px, 52dvh);
+      overflow-y: auto;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      background-color: #ffffff;
+      color: #0f172a;
+      box-shadow:
+        0 10px 24px -6px rgb(15 23 42 / 0.14),
+        0 2px 6px -1px rgb(15 23 42 / 0.06);
+      font-size: 12.5px;
+    }
+
+    .dark .ui-select::picker(select) {
+      border-color: #334155;
+      background-color: #0f172a;
+      color: #f1f5f9;
+      box-shadow: 0 12px 28px -6px rgb(2 6 23 / 0.65);
+    }
+
+    .ui-select option {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      color: #1e293b;
+      transition: background-color 0.1s ease;
+    }
+
+    .dark .ui-select option {
+      color: #e2e8f0;
+    }
+
+    .ui-select option:hover,
+    .ui-select option:focus {
+      background-color: #f1f5f9;
+    }
+
+    .ui-select option:checked {
+      background-color: #eef2ff;
+      color: #3730a3;
+      font-weight: 600;
+    }
+
+    .dark .ui-select option:hover,
+    .dark .ui-select option:focus {
+      background-color: #1e293b;
+    }
+
+    .dark .ui-select option:checked {
+      background-color: rgb(79 70 229 / 0.25);
+      color: #c7d2fe;
+    }
+
+    .ui-select option::checkmark {
+      content: "";
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+      background-color: #4f46e5;
+      mask:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+        no-repeat center / contain;
+    }
+
+    .dark .ui-select option::checkmark {
+      background-color: #818cf8;
+    }
+
+    .ui-select optgroup {
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+      padding: 4px 0 2px;
+    }
+
+    .dark .ui-select optgroup {
+      color: #94a3b8;
+    }
+  }
+
+  /* 非 Chromium 135+ 回退：统一隐藏生硬黑三角并绘制品牌 chevron 箭头 */
+  @supports not (appearance: base-select) {
+    .ui-select {
+      appearance: none;
+      padding-right: 28px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      background-size: 14px 14px;
+    }
+
+    .dark .ui-select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+
+    .dark .ui-select option {
+      background-color: #0f172a;
+      color: #f1f5f9;
+    }
+  }
+
+  /* 紧凑分段控件（替代大量 2~4 项互斥下拉框） */
+  .ui-seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background-color: #f1f5f9;
+  }
+
+  .dark .ui-seg {
+    border-color: #1e293b;
+    background-color: #0f172a;
+  }
+
+  .ui-seg-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    height: 26px;
+    padding: 0 6px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #475569;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition:
+      background-color 0.1s ease,
+      box-shadow 0.1s ease;
+  }
+
+  .dark .ui-seg-item {
+    color: #94a3b8;
+  }
+
+  .ui-seg-item:focus-visible {
+    outline: 2px solid #4f46e5;
+    outline-offset: -1px;
+  }
+
+  .ui-seg-item:hover:where(:not(.ui-seg-active):not(:disabled)) {
+    color: #0f172a;
+    background-color: rgb(255 255 255 / 0.65);
+  }
+
+  .dark .ui-seg-item:hover:where(:not(.ui-seg-active):not(:disabled)) {
+    color: #f1f5f9;
+    background-color: rgb(30 41 59 / 0.7);
+  }
+
+  .ui-seg-active {
+    background-color: #ffffff;
+    color: #3730a3;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.08);
+  }
+
+  .dark .ui-seg-active {
+    background-color: #1e293b;
+    color: #c7d2fe;
+    box-shadow: 0 1px 2px rgb(2 6 23 / 0.4);
+  }
+
+  /* 快捷过滤开关胶囊 */
+  .ui-toggle-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 26px;
+    padding: 0 9px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+      background-color 0.1s ease,
+      border-color 0.1s ease;
+  }
+
+  .dark .ui-toggle-chip {
+    border-color: #334155;
+    background-color: #0f172a;
+    color: #cbd5e1;
+  }
+
+  .ui-toggle-chip:hover {
+    border-color: #94a3b8;
+    background-color: #f8fafc;
+  }
+
+  .dark .ui-toggle-chip:hover {
+    border-color: #475569;
+    background-color: #1e293b;
+  }
+
+  .ui-toggle-chip-active {
+    border-color: #4f46e5;
+    background-color: #eef2ff;
+    color: #3730a3;
+    font-weight: 600;
+  }
+
+  .dark .ui-toggle-chip-active {
+    border-color: #6366f1;
+    background-color: rgb(79 70 229 / 0.28);
+    color: #e0e7ff;
+  }
+
+  /* 锚定格式选择弹层（遵循 viewport-aware-dropdowns 指南：@supports 门控 inset:auto） */
+  .format-picker-popover {
+    width: min(360px, calc(100vw - 24px));
+    max-height: min(440px, 68dvh);
+    padding: 0;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    background-color: #ffffff;
+    color: #0f172a;
+    box-shadow:
+      0 18px 40px -10px rgb(15 23 42 / 0.2),
+      0 4px 12px -2px rgb(15 23 42 / 0.08);
+    overflow: hidden;
+  }
+
+  .dark .format-picker-popover {
+    border-color: #334155;
+    background-color: #0f172a;
+    color: #f1f5f9;
+    box-shadow: 0 20px 44px -10px rgb(2 6 23 / 0.72);
+  }
+
+  @supports (position-area: block-end) {
+    .format-picker-popover {
+      inset: auto;
+      margin: 4px 0;
+      position-area: block-end span-inline-end;
+      position-try-fallbacks:
+        flip-block,
+        flip-inline,
+        flip-block flip-inline;
+    }
+  }
+
+  /* 平滑原生 details 折叠过渡（遵循 accordion 指南） */
+  details.ui-accordion > summary {
+    list-style: none;
+  }
+
+  details.ui-accordion > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  details.ui-accordion::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    contain: layout;
+  }
+
+  details.ui-accordion:not([open])::details-content {
+    block-size: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    details.ui-accordion::details-content {
+      transition: block-size, content-visibility, display;
+      transition-duration: 0.2s;
+      transition-timing-function: ease-in-out;
+      transition-behavior: allow-discrete;
+    }
+  }
+
+  .ui-textarea {
+    padding: 8px 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    color: #0f172a;
+    outline: none;
+  }
+
+  .dark .ui-textarea {
+    border-color: #334155;
+    background-color: #0f172a;
+    color: #f1f5f9;
+  }
+
+  .ui-textarea:focus {
+    border-color: #4f46e5;
+    box-shadow: 0 0 0 2.5px rgb(79 70 229 / 0.15);
+  }
+
+  .ui-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    height: 32px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    color: #1e293b;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+      background-color 0.08s ease,
+      border-color 0.08s ease;
+  }
+
+  .ui-btn:focus-visible {
+    outline: 2px solid #4f46e5;
+    outline-offset: 1px;
+  }
+
+  .ui-btn:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+
+  .ui-btn-primary {
+    border-color: #4f46e5;
+    background-color: #4f46e5;
+    color: #ffffff;
+  }
+
+  .dark .ui-btn {
+    border-color: #334155;
+    background-color: #1e293b;
+    color: #f1f5f9;
+  }
+
+  .dark .ui-btn-primary {
+    border-color: #6366f1;
+    background-color: #6366f1;
+    color: #ffffff;
+  }
+
+  .ui-btn:hover:not(:disabled) {
+    background-color: #f8fafc;
+    border-color: #94a3b8;
+  }
+
+  .ui-btn-primary:hover:not(:disabled) {
+    background-color: #4338ca;
+    border-color: #4338ca;
+  }
+
+  .dark .ui-btn:hover:not(:disabled) {
+    background-color: #334155;
+  }
+
+  .dark .ui-btn-primary:hover:not(:disabled) {
+    background-color: #4f46e5;
+  }
+}

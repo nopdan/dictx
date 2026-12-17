@@ -1,0 +1,25 @@
+{
+  "version": "2026.1",
+  "assets": [
+    {
+      "id": "wubi-cjk",
+      "name": "五笔单字全码表（86 / 98 / 新世纪）",
+      "path": "/assets/wubi-cjk.tsv",
+      "entries": 20992,
+      "description": "覆盖 20,992 个常用与扩展 CJK 汉字的 86/98/06 五笔单字编码"
+    },
+    {
+      "id": "charset-8105",
+      "name": "通用规范汉字表（8105 字集）",
+      "path": "/assets/charset-8105.txt",
+      "entries": 8253,
+      "description": "用于词库字符集精简过滤"
+    },
+    {
+      "id": "rime-table-decompiler",
+      "name": "Rime table.bin WASM 反编译器",
+      "path": "/assets/rime_table_decompiler.wasm",
+      "description": "在浏览器原生 WebAssembly 中反编译 Rime 二进制词表"
+    }
+  ]
+}

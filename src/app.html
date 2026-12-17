@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        const stored = localStorage.getItem('color-scheme');
+        const effective =
+          stored === 'light' || stored === 'dark'
+            ? stored
+            : window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
+        const meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta && (stored === 'light' || stored === 'dark')) {
+          meta.setAttribute('content', stored);
+        }
+        document.documentElement.classList.toggle('dark', effective === 'dark');
+      } catch {}
+    </script>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#4f46e5" />
+    <title>dictx — 在线输入法词库转换工具</title>
+    <meta
+      name="description"
+      content="100% 浏览器本地运行的在线输入法词库转换工具：支持搜狗 scel、QQ qcel、百度 bdict、微软五笔 lex / 微软短语、Gboard、Apple plist、Rime（含 table.bin 反编译）等 39 种格式互转，支持清洗过滤与全拼/双拼/五笔 4 码重编码。"
+    />
+    <meta
+      name="keywords"
+      content="输入法词库转换,scel转Rime,搜狗细胞词库转换,微软五笔lex,微软自定义短语,Gboard词典,Rime dict.yaml,双拼词库,五笔码表"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="dictx — 在线输入法词库转换工具" />
+    <meta
+      property="og:description"
+      content="100% 浏览器本地离线处理，支持搜狗、QQ、百度、微软、Gboard、Rime 等 39 种输入法词库互转、清洗过滤与格式联动重编码。"
+    />
+    %sveltekit.head%
+  </head>
+  <body data-sveltekit-preload-data="hover">
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>
