@@ -10,7 +10,7 @@
 | `sspy` | 水杉输入法全拼 | 单文件 `.txt` | UTF-8 BOM，`词\t全拼\t权重` | ✅ / ✅ | 直接文本导入导出 | [imewlconverter · `MetasequoiaPinyin/`](https://github.com/studyzy/imewlconverter/tree/master/src/ImeWlConverter.Formats/MetasequoiaPinyin) |
 | `sxpy` | 手心输入法 | 单文件 `.txt` | UTF-16LE 文本，`词\t拼音\t词频` | ✅ / ✅ | 直接文本导入导出 | [imewlconverter · `ShouXinPinyin/`](https://github.com/studyzy/imewlconverter/tree/master/src/ImeWlConverter.Formats/ShouXinPinyin) |
 | `ifly` | 讯飞输入法 | 单文件 `.txt` | UTF-8 文本（`#` 注释头，2..16 字纯词组） | ✅ / ✅ | 直接文本导入导出 | [imewlconverter · `iFlyIME/`](https://github.com/studyzy/imewlconverter/tree/master/src/ImeWlConverter.Formats/iFlyIME) |
-| `wetype` | 微信输入法 | LevelDB 目录（`v5/<id>`） | SSTable + WAL + Snappy + 偏移 `-6` | 🚧规划 | 拖入目录或 `.zip` / 导出 `.zip` 包 | [imewlconverter#287](https://github.com/studyzy/imewlconverter/issues/287) · [#438](https://github.com/studyzy/imewlconverter/issues/438) · [`8ee0c9b`](https://github.com/studyzy/imewlconverter/commit/8ee0c9b69eefa314546c3e46bfef39fb3bb74dc4) |
+| `wetype` | 微信输入法 | LevelDB 目录（`v5/<id>`）或 `.zip` | SSTable + WAL + Snappy + 偏移 `-6` | ✅ / ✅ | 直接拖入账户文件夹或 `.zip` / 导出 `.zip` 包 | [imewlconverter#287](https://github.com/studyzy/imewlconverter/issues/287) · [#438](https://github.com/studyzy/imewlconverter/issues/438) · [`8ee0c9b`](https://github.com/studyzy/imewlconverter/commit/8ee0c9b69eefa314546c3e46bfef39fb3bb74dc4) |
 
 ---
 
@@ -25,8 +25,9 @@
 
 ---
 
-## 2. 微信输入法个人词库（`wetype` · LevelDB）
+## 2. 微信输入法个人词库（`wetype` · LevelDB · ✅ 已支持双向读写）
 
+- **源码**：[`src/lib/formats/wetype.ts`](../../src/lib/formats/wetype.ts)（纯 TypeScript 实现 LevelDB SSTable/WAL、Snappy 解压、CRC32C 校验与 Windows/macOS 编解码）
 - **上游实现与逆向资料**：
   - [studyzy/imewlconverter · `WeType/` 实现](https://github.com/studyzy/imewlconverter/tree/master/src/ImeWlConverter.Formats/WeType)
   - [studyzy/imewlconverter · `2026-12-15-wetype-format-design.md` 设计文档](https://github.com/studyzy/imewlconverter/blob/master/docs/plans/2026-12-15-wetype-format-design.md)
@@ -47,7 +48,7 @@
 
 1. **剥尾顺序不可错**：Windows 键末尾 7 字节内部可能出现 `0x01`，必须**先固定剥掉末尾 7B，再按 `\x01` 切分拼音与词条**。
 2. **值混淆与校验**：所有值字节 = `(明文 + 6) mod 256`（解码减 6）；解密后固定 8B 尾部 `[(len - 14) & 0xFF][FA FA FA][54 9F 54 9F]`。
-3. **浏览器形态**：通过文件夹拖拽（`webkitdirectory` / `webkitGetAsEntry`）或直接拖入该账户目录 `.zip` 读取 LevelDB（`.ldb`/`.sst` + `.log` + Snappy）；导出打包为 `.zip` 并附退出输入法后覆盖的明确路径指引。
+3. **浏览器形态（✅ 已落地）**：支持直接将本地 `v5/<account_id>` 文件夹拖入 `dictx` 拖拽区（自动在内存打包为 LevelDB ZIP 并识别为 `wetype`），或直接拖入 `.zip` 压缩包；导出时可在右侧面板选择目标平台（Windows `DictDir2/v5` / macOS `userDict/v5`），生成含 `CURRENT` / `MANIFEST-000001` / `000003.log` / `LOCK` 的标准 LevelDB `.zip`。
 
 ---
 

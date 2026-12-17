@@ -14,13 +14,13 @@
 | [baidu.md](baidu.md) | 百度拼音（PC / 手机） | 6 | — | 声韵母双字节表、`.bcd` 双向读写、变体 Base64 备份、`.def` 首字母索引 |
 | [qq.md](qq.md) | QQ 拼音 | 4 | — | `.qcel` 同构 `.scel`、zlib `.qpyd`、`code=rank,word` 短语 `.ini` |
 | [linux-fcitx.md](linux-fcitx.md) | Linux Fcitx4 / Fcitx5 / LibIME | 2 | `libimebin` | 对数浮点权重（已修 [#436](https://github.com/studyzy/imewlconverter/issues/436)）、`lve/nve`、无 BOM、Zstd Trie |
-| [mobile-apple.md](mobile-apple.md) | Gboard / Apple / 谷歌 / 落格 | 4 | `gboardbin` | 逐条 `locale`、XML plist 去重、落格倒序权重 |
+| [mobile-apple.md](mobile-apple.md) | Gboard / Apple / 谷歌 / 落格 | 5 | `gboardbin` 导出 | 逐条 `locale`、DA-TRIE 二进制解析、XML plist 去重、落格倒序权重 |
 | [shape-tables.md](shape-tables.md) | 形码工具（多多 / 极点 / 小小 / 冰凌） | 5 | — | 同码同行合并 vs 单行词码、`[DATA]` 方案头 |
 | [legacy-pinyin.md](legacy-pinyin.md) | 经典与小众拼音（加加 / 紫光 / 卡饭） | 4 | — | 等号语法、分页 `.uwl`、卡饭备份 `.dict` |
 | [generic.md](generic.md) | 通用交换与自定义模板 | 4 | — | 纯词表、RFC CSV、JSON、可视化行模板 |
-| [emerging.md](emerging.md) | 新兴与轻量输入法（豆包 / 微信 / 水杉 / 手心 / 讯飞） | 4 | `wetype` | `usr.dat` 变长容器（已支持）、水杉/手心/讯飞（已支持）、LevelDB 调研 |
+| [emerging.md](emerging.md) | 新兴与轻量输入法（豆包 / 微信 / 水杉 / 手心 / 讯飞） | 5 | — | `usr.dat` 变长容器、微信 LevelDB 目录直拖/ZIP 双向、水杉/手心/讯飞 |
 
-> 合计精确对应 [`src/lib/formats/registry.ts`](../../src/lib/formats/registry.ts) 中已注册的 **45 种格式**（`rime_phrase` 为 `custom_text` 内置预置模板）。
+> 合计精确对应 [`src/lib/formats/registry.ts`](../../src/lib/formats/registry.ts) 中已注册的 **47 种格式**（`rime_phrase` 为 `custom_text` 内置预置模板）。
 
 ## 跨生态核心差异速查（最易踩坑的 3 个维度）
 
@@ -32,7 +32,7 @@
 | **倒序优先级**（越小越前） | 引擎内部排位权值 | `mswb_lex`、`logcg` | `mswb_lex`: `3916` 优先于 `60000`；`logcg`: `0` 最高 |
 | **候选坑位 `rank`**（1 优先） | 指定词条落在第几位候选 | `msudp`（`1..9`）、`user_phrase`、`qqdy`、`def`（`=rank`） | `1`（首选）> `2`（次选） |
 | **对数浮点得分** | 叠加到语言模型的 log 分数 | `libime`、`libimebin`（规划） | `-6.0 ~ +6.0`（`0.0` 为基准，不能写大整数！） |
-| **次数 + 衰减 + 时间** | 动态用户记忆快照 | `rime_userdb`（`c/d/t`）、`wetype`（规划） | `c=12 d=0.85 t=1024`（`c<=0` 为已删除墓碑） |
+| **次数 + 衰减 + 时间** | 动态用户记忆快照 | `rime_userdb`（`c/d/t`）、`wetype` | `c=12 d=0.85 t=1024`（`c<=0` 为已删除墓碑） |
 | **文件行序** | 无权重字段，按行序决定 | `gboard`、`mac_plist`、`jidian`（同行顺位） | 先出现者靠前 |
 
 ### 2. `ü` 音节表示规范差异

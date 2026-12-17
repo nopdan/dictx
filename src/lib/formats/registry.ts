@@ -12,6 +12,7 @@ import {
   shouxinFormat,
 } from './extra-text.ts';
 import { gboardFormat } from './gboard.ts';
+import { gboardBinFormat } from './gboard-bin.ts';
 import { jiajiaFormat } from './jiajia.ts';
 import { kafanPinyinBakFormat, kafanWubiBakFormat } from './kafan.ts';
 import { libimeFormat } from './libime.ts';
@@ -49,6 +50,7 @@ import {
   type FormatPlugin,
   type SniffResult,
 } from './types.ts';
+import { weTypeFormat } from './wetype.ts';
 import { ziguangUwlFormat } from './ziguang-uwl.ts';
 
 const ALL_FORMATS: FormatPlugin[] = [
@@ -62,9 +64,11 @@ const ALL_FORMATS: FormatPlugin[] = [
   qqQpydFormat,
   mspyUdlFormat,
   doubaoFormat,
+  weTypeFormat,
   ziguangUwlFormat,
   kafanPinyinBakFormat,
   gboardFormat,
+  gboardBinFormat,
   rimeTablePinyinFormat,
   // 纯文本拼音
   rimePinyinFormat,

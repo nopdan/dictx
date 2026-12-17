@@ -12,6 +12,7 @@ export {
   shouxinFormat,
 } from './extra-text.ts';
 export { gboardFormat } from './gboard.ts';
+export { decodeGboardBinary, gboardBinFormat } from './gboard-bin.ts';
 export { jiajiaFormat } from './jiajia.ts';
 export { kafanPinyinBakFormat, kafanWubiBakFormat } from './kafan.ts';
 export { libimeFormat, libimeWeightToRank, rankToLibimeWeight } from './libime.ts';
@@ -50,4 +51,5 @@ export {
 export { sogouBakFormat } from './sogou-bak.ts';
 export * from './specs.ts';
 export * from './types.ts';
+export { snappyDecompress, weTypeFormat } from './wetype.ts';
 export { ziguangUwlFormat } from './ziguang-uwl.ts';

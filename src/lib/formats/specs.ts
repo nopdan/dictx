@@ -221,6 +221,44 @@ export const FORMAT_SPECS: Record<string, FormatSpec> = {
       supportsDeleteRecovery: false,
     },
   },
+  wetype: {
+    paradigm: 'user_memory',
+    codeSpec: { kind: 'syllable_pinyin', required: true, separator: "'", umlaut: 'v' },
+    orderSpec: {
+      mechanism: 'freq_desc',
+      supportsFrequency: true,
+      supportsRank: false,
+      requiresCodeSort: false,
+    },
+    wordSpec: {},
+    ioDefaults: { encoding: 'utf-8', lineEnding: '\n' },
+    sections: { importable: ['main', 'english'], exportable: ['main', 'english'] },
+    capabilities: {
+      supportsDocMeta: true,
+      supportsLocale: false,
+      supportsDeleteRecovery: false,
+    },
+  },
+  gboardbin: {
+    paradigm: 'user_memory',
+    codeSpec: { kind: 'syllable_pinyin', required: true, separator: "'", umlaut: 'u' },
+    orderSpec: {
+      mechanism: 'freq_desc',
+      supportsFrequency: true,
+      supportsRank: false,
+      requiresCodeSort: false,
+    },
+    wordSpec: {},
+    ioDefaults: { encoding: 'utf-8', lineEnding: '\n' },
+    sections: { importable: ['main'], exportable: [] },
+    capabilities: {
+      supportsDocMeta: false,
+      supportsLocale: false,
+      supportsDeleteRecovery: false,
+      exportLimitationReason:
+        'Gboard 底层 user_dict_3_3 含 DA-TRIE / P-TABLE / CRC64 复杂双索引，导出请使用官方支持的「Gboard 个人字典 (.zip)」',
+    },
+  },
   uwl: {
     paradigm: 'slm_pinyin',
     codeSpec: { kind: 'syllable_pinyin', required: true, separator: "'", umlaut: 'v' },

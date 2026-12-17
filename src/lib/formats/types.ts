@@ -147,6 +147,8 @@ export interface FormatExportOptions {
   rimeFreqScale: 'keep' | 'scale_100k' | 'scale_1m';
   gboardLocaleMode: 'preserve' | 'override';
   gboardLocale: 'zh-CN' | 'zh-TW' | '' | 'auto';
+  /** 微信输入法个人词库目标平台键布局 */
+  wetypeVariant: 'windows' | 'macos';
   scelMergeHomophones: boolean;
   /** 搜狗 .scel 表外音节/非标准码处理：phrase 自动分流写入短语区 | skip 跳过 */
   scelUnknownSyllable: 'phrase' | 'skip';
@@ -173,6 +175,7 @@ export function createDefaultFormatExportOptions(): FormatExportOptions {
     rimeFreqScale: 'keep',
     gboardLocaleMode: 'preserve',
     gboardLocale: 'zh-CN',
+    wetypeVariant: 'windows',
     scelMergeHomophones: true,
     scelUnknownSyllable: 'phrase',
     scelDictName: '',

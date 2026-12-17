@@ -2,6 +2,7 @@ import { unzipSync, zipSync } from 'fflate';
 import { createEntry, type DictEntry } from '../core/types.ts';
 import { decodeTextAuto, encodeUtf8, startsWithBytes } from './binary.ts';
 import type { FormatPlugin } from './types.ts';
+import { isLevelDbZipEntryName, scanZipEntryNames } from './wetype.ts';
 
 const ZIP_MAGIC = [0x50, 0x4b, 0x03, 0x04];
 
@@ -17,10 +18,17 @@ export const gboardFormat: FormatPlugin = {
     description: 'Google Gboard 个人字典压缩包 (.zip，保留逐条语言标签与连写拼音语义)',
   },
   sniff(head, filename) {
-    if (startsWithBytes(head, ZIP_MAGIC)) {
-      return filename.toLowerCase().endsWith('.zip') ? 0.96 : 0.85;
+    if (!startsWithBytes(head, ZIP_MAGIC)) return 0;
+    const entryNames = scanZipEntryNames(head);
+    if (entryNames.some(isLevelDbZipEntryName)) return 0;
+    if (
+      entryNames.some(
+        (n) => n === 'dictionary.txt' || n.endsWith('/dictionary.txt') || n.endsWith('.txt'),
+      )
+    ) {
+      return 0.98;
     }
-    return 0;
+    return filename.toLowerCase().endsWith('.zip') ? 0.65 : 0.5;
   },
   async import(data) {
     const files = unzipSync(data);

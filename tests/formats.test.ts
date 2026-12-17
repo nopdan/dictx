@@ -13,6 +13,7 @@ import {
   detectBestFormat,
   doubaoFormat,
   exportFormatDocument,
+  gboardBinFormat,
   gboardFormat,
   getFormat,
   getFormatSpec,
@@ -39,8 +40,10 @@ import {
   rimeTablePinyinFormat,
   rimeUserDbFormat,
   shouxinFormat,
+  snappyDecompress,
   sogouBakFormat,
   sogouScelFormat,
+  weTypeFormat,
   xiaoxiaoFormat,
 } from '../src/lib/formats/index.ts';
 import { getOpenCCConverter } from '../src/lib/opencc.ts';
@@ -51,8 +54,8 @@ const fixture = (name: string): Uint8Array =>
   new Uint8Array(readFileSync(join(__dirname, 'fixtures', name)));
 
 describe('@dictx/formats 真实词库样本全量回归测试', () => {
-  it('已注册 45 种输入法与通用格式', () => {
-    expect(listFormats().length).toBeGreaterThanOrEqual(45);
+  it('已注册 47 种输入法与通用格式', () => {
+    expect(listFormats().length).toBeGreaterThanOrEqual(47);
   });
 
   it('搜狗拼音备份 sogou_bak v2 加密版与 v3 SGPU 版导入', async () => {
@@ -549,7 +552,7 @@ describe('@dictx/formats 真实词库样本全量回归测试', () => {
     expect(plistDeduped).toContain('<string>中国</string>');
     expect(plistDeduped).not.toContain('低频短语');
 
-    // 7. 全部 45 种格式均装配了 FormatSpec
+    // 7. 全部 47 种格式均装配了 FormatSpec
     for (const fmt of listFormats()) {
       const spec = getFormatSpec(fmt.id);
       expect(spec.paradigm).toBeTruthy();
@@ -673,5 +676,151 @@ describe('@dictx/formats 真实词库样本全量回归测试', () => {
     expect(detectBestFormat(iflyBytes, 'ifly_dict.txt')?.formatId).toBe('ifly');
     const iflyBack = await iflyFormat.import!(iflyBytes);
     expect(iflyBack.map((e) => e.word)).toEqual(['人工智能', '深度学习']);
+  });
+
+  it('微信输入法 LevelDB (Windows/macOS 双变体 ZIP 往返与 Gboard ZIP 零误判) + Snappy 解压', async () => {
+    // 1. Snappy literal + copy 解压验证（"abcabcabc" = len 9, literal "abc", copy len 6 offset 3）
+    const snappyBuf = new Uint8Array([9, (2 << 2) | 0, 0x61, 0x62, 0x63, ((6 - 4) << 2) | 1, 3]);
+    expect(new TextDecoder().decode(snappyDecompress(snappyBuf))).toBe('abcabcabc');
+
+    const sample = [
+      createEntry('微信输入法', { code: "wei'xin'shu'ru'fa", frequency: 200 }),
+      createEntry('人工智能', { code: "ren'gong'zhi'neng", frequency: 12000 }),
+      createEntry('TypeScript', { code: '', frequency: 350 }),
+    ];
+
+    // 2. Windows 变体（DictDir2/v5，freq=1 时尾部含 0x01，验证先剥 7B 再切 \x01）
+    const winZip = await weTypeFormat.export!(
+      [...sample, createEntry('边缘测试', { code: "bian'yuan'ce'shi", frequency: 1 })],
+      { wetypeVariant: 'windows' },
+    );
+    expect(detectBestFormat(winZip, 'backup.zip')?.formatId).toBe('wetype');
+    expect(gboardFormat.sniff!(winZip.subarray(0, 8192), 'backup.zip')).toBe(0);
+
+    const winBack = await weTypeFormat.import!(winZip);
+    const winMap = new Map(winBack.map((e) => [e.word, e]));
+    expect(winMap.get('微信输入法')?.code).toBe("wei'xin'shu'ru'fa");
+    expect(winMap.get('微信输入法')?.frequency).toBe(200);
+    expect(winMap.get('边缘测试')?.code).toBe("bian'yuan'ce'shi");
+    expect(winMap.get('边缘测试')?.frequency).toBe(1);
+    expect(winMap.get('TypeScript')?.section).toBe('english');
+    expect(winMap.get('TypeScript')?.frequency).toBe(350);
+
+    // 3. macOS 变体（userDict/v5，!v2u! 保留 u32 词频 12000）
+    const macZip = await weTypeFormat.export!(sample, { wetypeVariant: 'macos' });
+    expect(detectBestFormat(macZip, 'wetype_mac.zip')?.formatId).toBe('wetype');
+    const macBack = await weTypeFormat.import!(macZip);
+    const macMap = new Map(macBack.map((e) => [e.word, e]));
+    expect(macMap.get('人工智能')?.frequency).toBe(12000);
+    expect(macMap.get('人工智能')?.code).toBe("ren'gong'zhi'neng");
+    expect(macMap.get('TypeScript')?.frequency).toBe(350);
+
+    // 4. 反向验证：Gboard .zip 不会被 wetype 误判
+    const gboardZip = await gboardFormat.export!([createEntry('中国', { code: 'zhongguo' })]);
+    expect(detectBestFormat(gboardZip, 'dictionary.zip')?.formatId).toBe('gboard');
+    expect(weTypeFormat.sniff!(gboardZip.subarray(0, 8192), 'dictionary.zip')).toBe(0);
+  });
+
+  it('Gboard 二进制用户词典 user_dict_3_3 (DA-TRIE + FPT2 解析与 ve→ue 还原)', async () => {
+    // 构造最小合法 user_dict_3_3：含一条变体记录（排在前面）+ 一条 KEY 记录（策略 -> ce'lve -> ce'lue，freq=42）
+    const enc = new TextEncoder();
+    const wordBytes = [...enc.encode('策略'), 0x00];
+    // c1 完整 PUA：ce = (0xEE, 0x83, 0x9C), lve = (0xEE, 0x8B, 0xA3)
+    const keyBytes = [0xee, 0x83, 0x9c, 0xee, 0x8b, 0xa3, 0x00];
+    // c0 缩写 PUA 变体：(0xEE, 0x83, 0x80), (0xEE, 0x8B, 0x80)
+    const varBytes = [0xee, 0x83, 0x80, 0xee, 0x8b, 0x80, 0x00];
+
+    // 构造 DA-TRIE：根(1) 设 base[1]=0，不同首字节路径互不覆盖，后续节点线性分配
+    const bases: number[] = [];
+    const checks: number[] = [];
+    const nodeCount = 512;
+    for (let i = 0; i < nodeCount; i++) {
+      bases.push(0);
+      checks.push(-1);
+    }
+    checks[1] = 0;
+    let cursor = 260;
+    const allocChain = (bytes: number[], sharedFirstNode?: number): number => {
+      let cur = 1;
+      for (let i = 0; i < bytes.length; i++) {
+        const b = bytes[i]!;
+        if (i === 0) {
+          const next = sharedFirstNode ?? b;
+          bases[1] = 0;
+          checks[next] = 1;
+          cur = next;
+        } else {
+          const next = cursor++;
+          bases[cur] = next - b;
+          checks[next] = cur;
+          cur = next;
+        }
+      }
+      return cur;
+    };
+    // val 路径以 UTF-8 首字节 0xE7 开头，key 路径以 0xEE 开头，互不冲突；var 路径用 0x61('a') 区分
+    const valNode = allocChain(wordBytes);
+    const keyNode = allocChain(keyBytes);
+    const varNode = allocChain([0x61, ...varBytes]);
+
+    const parts: number[] = [];
+    const pushBytes = (arr: Uint8Array | number[]) => {
+      for (const b of arr) parts.push(b);
+    };
+    const pushU32 = (v: number) => {
+      parts.push(v & 0xff, (v >>> 8) & 0xff, (v >>> 16) & 0xff, (v >>> 24) & 0xff);
+    };
+
+    // 16B header
+    pushBytes([0x96, 0xa4, 0xcb, 0xa7]);
+    pushU32(0);
+    pushU32(3);
+    pushU32(1);
+
+    // DA-TRIE block: "DA-TRIE\0" + 8B crc64 + 536B struct (nodeCount at +28 from marker = +12 in struct) + 8*N nodes
+    pushBytes(enc.encode('DA-TRIE\0'));
+    pushU32(0);
+    pushU32(0); // crc64 placeholder
+    const struct = new Uint8Array(536);
+    new DataView(struct.buffer).setUint32(12, nodeCount, true);
+    pushBytes(struct);
+    for (let i = 0; i < nodeCount; i++) {
+      pushU32(bases[i]! >>> 0);
+      pushU32(checks[i]! >>> 0);
+    }
+
+    // FPT1 minimal block
+    pushBytes(enc.encode('FixedPhraseTable'));
+    pushU32(0);
+    pushU32(0); // f1Count = 0
+    pushU32(0);
+
+    // P-TABLE minimal block
+    pushBytes(enc.encode('P-TABLE\0'));
+    pushU32(0);
+    pushU32(0);
+    pushU32(0);
+    pushU32(0); // slotCount = 0
+
+    // FPT2 block: 2 entries (1 variant before 1 KEY)
+    pushBytes(enc.encode('FixedPhraseTable'));
+    pushU32(0);
+    pushU32(2); // f2Count = 2
+    pushU32(0);
+    // Entry 0: variant (flags = 0xA0, no 0x40 bit)
+    pushU32(varNode);
+    pushU32(valNode);
+    pushU32((0xa0 << 24) | 0);
+    parts.push(0, 0);
+    // Entry 1: KEY (flags = 0xC0, freq = 42)
+    pushU32(keyNode);
+    pushU32(valNode);
+    pushU32((0xc0 << 24) | 42);
+    parts.push(0, 0);
+
+    const bin = new Uint8Array(parts);
+    expect(detectBestFormat(bin, 'user_dict_3_3')?.formatId).toBe('gboardbin');
+    const rows = await gboardBinFormat.import!(bin);
+    expect(rows.map((e) => `${e.word}:${e.code}:${e.frequency}`)).toEqual(["策略:ce'lue:42"]);
   });
 });

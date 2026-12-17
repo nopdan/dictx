@@ -1,4 +1,5 @@
 <script lang="ts">
+import { zipSync } from 'fflate';
 import {
   BarChart3,
   Check,
@@ -164,6 +165,9 @@ function buildExportOpts(): Record<string, unknown> | undefined {
   }
   if (exportFormatId === 'gboard') {
     return { localeMode: f.gboardLocaleMode, locale: f.gboardLocale };
+  }
+  if (exportFormatId === 'wetype') {
+    return { wetypeVariant: f.wetypeVariant };
   }
   if (exportFormatId === 'scel' || exportFormatId === 'qcel') {
     return {
@@ -688,11 +692,93 @@ function onDragLeave(e: DragEvent) {
   if (!e.dataTransfer?.types?.includes('Files')) return;
   dragDepth = Math.max(0, dragDepth - 1);
 }
+async function collectDirectoryEntries(
+  dir: FileSystemDirectoryEntry,
+  prefix = '',
+): Promise<Array<{ path: string; file: File }>> {
+  const reader = dir.createReader();
+  const children: FileSystemEntry[] = [];
+  while (true) {
+    const batch = await new Promise<FileSystemEntry[]>((resolve, reject) =>
+      reader.readEntries(resolve, reject),
+    );
+    if (batch.length === 0) break;
+    children.push(...batch);
+  }
+  const results: Array<{ path: string; file: File }> = [];
+  for (const child of children) {
+    const rel = prefix ? `${prefix}/${child.name}` : child.name;
+    if (child.isFile) {
+      const file = await new Promise<File>((resolve, reject) =>
+        (child as FileSystemFileEntry).file(resolve, reject),
+      );
+      results.push({ path: rel, file });
+    } else if (child.isDirectory) {
+      results.push(...(await collectDirectoryEntries(child as FileSystemDirectoryEntry, rel)));
+    }
+  }
+  return results;
+}
+
+async function handleDroppedDataTransfer(dt: DataTransfer) {
+  const items = Array.from(dt.items ?? []);
+  const entries = items
+    .map((item) => item.webkitGetAsEntry?.() ?? null)
+    .filter((entry): entry is FileSystemEntry => entry !== null);
+
+  const hasDir = entries.some((entry) => entry.isDirectory);
+  if (!hasDir) {
+    if (dt.files?.length) await handleIncomingFiles(dt.files);
+    return;
+  }
+
+  const incoming: File[] = [];
+  for (const entry of entries) {
+    if (entry.isFile) {
+      const file = await new Promise<File>((resolve, reject) =>
+        (entry as FileSystemFileEntry).file(resolve, reject),
+      );
+      incoming.push(file);
+    } else if (entry.isDirectory) {
+      const dirFiles = await collectDirectoryEntries(entry as FileSystemDirectoryEntry, entry.name);
+      const looksLikeLevelDb = dirFiles.some(({ path }) => {
+        const base = path.split('/').pop() ?? '';
+        const lower = base.toLowerCase();
+        return (
+          base === 'CURRENT' ||
+          base.startsWith('MANIFEST-') ||
+          lower.endsWith('.ldb') ||
+          lower.endsWith('.sst') ||
+          lower.endsWith('.log')
+        );
+      });
+      if (looksLikeLevelDb) {
+        const zipMap: Record<string, Uint8Array> = {};
+        for (const item of dirFiles) {
+          zipMap[item.path] = new Uint8Array(await item.file.arrayBuffer());
+        }
+        const zipBytes = zipSync(zipMap, { level: 0 });
+        incoming.push(
+          new File([zipBytes.buffer as ArrayBuffer], `${entry.name}.wetype.zip`, {
+            type: 'application/zip',
+          }),
+        );
+      } else {
+        for (const item of dirFiles) incoming.push(item.file);
+      }
+    }
+  }
+
+  if (incoming.length > 0) {
+    await handleIncomingFiles(incoming);
+  }
+}
+
 function onDrop(e: DragEvent) {
-  if (!e.dataTransfer?.files?.length) return;
+  if (!e.dataTransfer?.files?.length && !e.dataTransfer?.items?.length) return;
   e.preventDefault();
   dragDepth = 0;
-  void handleIncomingFiles(e.dataTransfer.files);
+  void handleDroppedDataTransfer(e.dataTransfer);
 }
 
 let activeError = $derived(importError || pipelineError);

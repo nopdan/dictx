@@ -170,6 +170,7 @@ const hasFormatSpecificOptions = $derived(
     exportFormatId === 'rime_wubi' ||
     exportFormatId === 'mswb_lex' ||
     exportFormatId === 'gboard' ||
+    exportFormatId === 'wetype' ||
     exportFormatId === 'scel' ||
     exportFormatId === 'qcel' ||
     exportFormatId === 'msudp' ||
@@ -587,6 +588,24 @@ function patchFormatExport(partial: Partial<FormatExportOptions>) {
                       <option value="auto">按汉字自动判断</option>
                     </select>
                   </label>
+                {:else if exportFormatId === 'wetype'}
+                  <label class="flex items-center justify-between gap-2">
+                    <span class="shrink-0 text-slate-500">目标平台</span>
+                    <select
+                      class="ui-select h-7 w-44 text-xs"
+                      value={formatExportOptions.wetypeVariant}
+                      onchange={(e) =>
+                        patchFormatExport({
+                          wetypeVariant: e.currentTarget.value as 'windows' | 'macos',
+                        })}
+                    >
+                      <option value="windows">Windows（DictDir2/v5）</option>
+                      <option value="macos">macOS（userDict/v5）</option>
+                    </select>
+                  </label>
+                  <p class="text-[11px] leading-relaxed text-slate-400">
+                    导出为标准 LevelDB 目录压缩包（含 CURRENT / MANIFEST / .log），请退出微信输入法后解压替换账户目录。
+                  </p>
                 {:else if exportFormatId === 'scel' || exportFormatId === 'qcel'}
                   <label class="flex items-center justify-between gap-2">
                     <span class="shrink-0 text-slate-500">表外音节</span>
