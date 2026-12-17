@@ -69,7 +69,7 @@ function lookupPinyin(idx: number, pys: string[]): string {
 
 export async function importScelDocument(
   data: Uint8Array,
-  sourceFormatId = 'scel',
+  sourceFormatId = 'sogou_scel',
 ): Promise<DictDocument> {
   const r = new BinaryReader(data);
   const pyTableOffset = r.readUint32();
