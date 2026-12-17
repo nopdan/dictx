@@ -3,6 +3,14 @@ import { baiduBcdFormat, baiduBdictFormat } from './baidu-bdict.ts';
 import { baiduDefFormat } from './baidu-def.ts';
 import { isLikelyBinary } from './binary.ts';
 import { customTextFormat } from './custom-text.ts';
+import { doubaoFormat } from './doubao.ts';
+import {
+  iflyFormat,
+  logcgFormat,
+  metasequoiaFormat,
+  qqPhraseFormat,
+  shouxinFormat,
+} from './extra-text.ts';
 import { gboardFormat } from './gboard.ts';
 import { jiajiaFormat } from './jiajia.ts';
 import { kafanPinyinBakFormat, kafanWubiBakFormat } from './kafan.ts';
@@ -53,6 +61,7 @@ const ALL_FORMATS: FormatPlugin[] = [
   baiduBakFormat,
   qqQpydFormat,
   mspyUdlFormat,
+  doubaoFormat,
   ziguangUwlFormat,
   kafanPinyinBakFormat,
   gboardFormat,
@@ -66,6 +75,9 @@ const ALL_FORMATS: FormatPlugin[] = [
   sogouTxtFormat,
   baiduTxtFormat,
   qqTxtFormat,
+  logcgFormat,
+  metasequoiaFormat,
+  shouxinFormat,
   // 二进制五笔/形码
   mswbLexFormat,
   baiduDefFormat,
@@ -83,8 +95,10 @@ const ALL_FORMATS: FormatPlugin[] = [
   // 自定义短语
   msudpFormat,
   macPlistFormat,
+  qqPhraseFormat,
   userPhraseFormat,
   // 纯词组与通用
+  iflyFormat,
   wordsOnlyFormat,
   csvFormat,
   jsonFormat,

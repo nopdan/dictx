@@ -7,7 +7,7 @@
 | 格式 ID | 名称 | 扩展名 | 形态 | 编码机制 | 逻辑分区 / 特性 | 导入 / 导出 | 何时选用 |
 |---|---|---|---|---|---|:-:|---|
 | `bdict` | 百度分类词库（PC） | `.bdict` | 二进制 | 24 声母 + 34 韵母双字节表 | `main` / `english` / `mixed` | ✅ / ❌ | 解析 PC 端下载的分类词库 |
-| `bcd` | 百度分类词库（手机） | `.bcd` | 二进制 | 同 `bdict`（`0x350` 固定头） | `main` / `english` / `mixed` | ✅ / 🚧规划 | 手机端大词库导入（避免 txt 截断） |
+| `bcd` | 百度分类词库（手机） | `.bcd` | 二进制 | 同 `bdict`（`0x350` 固定头） | `main` / `english` / `mixed` | ✅ / ✅ | 手机端大词库导入（避免 txt 截断） |
 | `baidu_bak` | 百度输入法词库备份 | `.bin` | 二进制 | 变体 Base64 + XOR 移位加密 | 用户记忆 | ✅ / ❌ | 提取百度 PC 个人词库加密备份 |
 | `def` | 百度手机自定义方案 | `.def` | 二进制 | ASCII 码（含 `=rank`）+ 首字母索引 | 形码/自定义方案 | ✅ / ✅ | 百度手机输入法挂接五笔/自定义方案 |
 | `baidu_txt` | 百度拼音文本 | `.txt` | 文本 | 撇号拼音（可选末尾 `'`） | 支持词频 | ✅ / ✅ | 百度 PC/手机文本导入导出 |
@@ -18,16 +18,16 @@
 ## 1. 百度分类词库 PC（`bdict`）与手机（`bcd`）
 
 - **源码**：[`src/lib/formats/baidu-bdict.ts`](../../src/lib/formats/baidu-bdict.ts)
-- **魔数**：ASCII `biptbdct`
+- **魔数**：ASCII `biptbdsw`
 
 ### 二进制结构
 
-- `0x00..0x34F`：固定头部（`0x90` 词库名、`0xD0` 作者、`0x110` 示例、`0x150` 描述，UTF-16LE）。
-- `0x350..EOF`：词条区，支持 `main`（纯中文，`(shengmu: uint8, yunmu: uint8)` 音节对 + UTF-16LE 词面）、`english`（纯英文）与 `mixed`（中英混排）三分区无损保留。
+- `0x00..0x34F`：固定头部（`0x70` / `0x250` 词条数、`0x90` 词库名、`0xD0` 作者、`0x110` 示例、`0x150` 描述，UTF-16LE，FNV-1a 生成词库 ID）。
+- `0x350..EOF`：词条区，支持 `main`（纯中文，`(shengmu: uint8, yunmu: uint8)` 音节对 + UTF-16LE 词面）、`english`（纯英文）与 `mixed`（中英混排，ASCII 字符用 `0xFF + asciiByte` 标记）三分区无损保留。
 
-### `bcd` 导出规划（解决手机端 txt 截断痛点）
+### `bcd` 双向导出实现（解决手机端 txt 截断痛点）
 
-- 参考 [studyzy/imewlconverter#432](https://github.com/studyzy/imewlconverter/issues/432) 与 [`BaiduBcdExporter.cs`](https://github.com/studyzy/imewlconverter/blob/master/src/ImeWlConverter.Formats/BaiduBcd/BaiduBcdExporter.cs)：手机百度直接导入上万条 `.txt` 经常被截断，导出 `.bcd` 只需写 `0x350` 固定头 + 常规词条区（无未知校验区），纯前端 ~200 行即可补齐双向支持。
+- 已按 [studyzy/imewlconverter#432](https://github.com/studyzy/imewlconverter/issues/432) 与 [`BaiduBcdExporter.cs`](https://github.com/studyzy/imewlconverter/blob/master/src/ImeWlConverter.Formats/BaiduBcd/BaiduBcdExporter.cs) 补齐 `bcd` 完整二进制导出（含 `lve/nve → lue/nue` 与中英混排 ASCII 编码），彻底避免手机百度导入大 `.txt` 被截断的问题。
 - PC 端 `bdict` 含额外内部偏移索引与未公开校验区，保持只读解析。
 
 ---

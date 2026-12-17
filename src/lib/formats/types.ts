@@ -45,6 +45,10 @@ export interface FormatSpec {
   wordSpec: {
     /** 词条是否禁止包含空白（如极点 / 小小以空格分列） */
     forbidWhitespace?: boolean;
+    /** 词条最小字数限制（如微软自学习、讯飞为 2） */
+    minLen?: number;
+    /** 词条最大字数限制（如微软自学习为 12，讯飞为 16） */
+    maxLen?: number;
     /** 词条 UTF-16LE 字节上限（如百度 .def 为 253） */
     maxWordUtf16Bytes?: number;
   };
@@ -81,6 +85,7 @@ export interface FormatMeta {
 /** 词库文档级元数据（导入解析保留，导出自动继承且可覆盖） */
 export interface DictDocMeta {
   title?: string;
+  author?: string;
   category?: string;
   description?: string;
   examples?: string[];

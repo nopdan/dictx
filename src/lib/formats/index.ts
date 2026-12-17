@@ -3,10 +3,18 @@ export { baiduBcdFormat, baiduBdictFormat } from './baidu-bdict.ts';
 export { baiduDefFormat } from './baidu-def.ts';
 export * from './binary.ts';
 export { customTextFormat } from './custom-text.ts';
+export { doubaoFormat } from './doubao.ts';
+export {
+  iflyFormat,
+  logcgFormat,
+  metasequoiaFormat,
+  qqPhraseFormat,
+  shouxinFormat,
+} from './extra-text.ts';
 export { gboardFormat } from './gboard.ts';
 export { jiajiaFormat } from './jiajia.ts';
 export { kafanPinyinBakFormat, kafanWubiBakFormat } from './kafan.ts';
-export { libimeFormat } from './libime.ts';
+export { libimeFormat, libimeWeightToRank, rankToLibimeWeight } from './libime.ts';
 export { macPlistFormat } from './mac-plist.ts';
 export { fcitx4MbFormat, jidianMbFormat } from './mb.ts';
 export { mspyUdlFormat } from './mspy-udl.ts';

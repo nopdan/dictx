@@ -11,26 +11,34 @@ import {
   computeSogouMd5,
   decodeTextAuto,
   detectBestFormat,
+  doubaoFormat,
   exportFormatDocument,
   gboardFormat,
   getFormat,
   getFormatSpec,
   googleTxtFormat,
+  iflyFormat,
   importFormatDocument,
   jiajiaFormat,
   jidianFormat,
   kafanPinyinBakFormat,
   kafanWubiBakFormat,
   libimeFormat,
+  libimeWeightToRank,
   listFormats,
+  logcgFormat,
   macPlistFormat,
+  metasequoiaFormat,
   mspyUdlFormat,
   msudpFormat,
   mswbLexFormat,
+  qqPhraseFormat,
   qqQpydFormat,
+  rankToLibimeWeight,
   rimePinyinFormat,
   rimeTablePinyinFormat,
   rimeUserDbFormat,
+  shouxinFormat,
   sogouBakFormat,
   sogouScelFormat,
   xiaoxiaoFormat,
@@ -43,8 +51,8 @@ const fixture = (name: string): Uint8Array =>
   new Uint8Array(readFileSync(join(__dirname, 'fixtures', name)));
 
 describe('@dictx/formats 真实词库样本全量回归测试', () => {
-  it('已注册 39 种输入法与通用格式', () => {
-    expect(listFormats().length).toBeGreaterThanOrEqual(39);
+  it('已注册 45 种输入法与通用格式', () => {
+    expect(listFormats().length).toBeGreaterThanOrEqual(45);
   });
 
   it('搜狗拼音备份 sogou_bak v2 加密版与 v3 SGPU 版导入', async () => {
@@ -367,17 +375,29 @@ describe('@dictx/formats 真实词库样本全量回归测试', () => {
       '中国|zhongguo',
     ]);
 
-    // 2. Fcitx5 / LibIME（自动 lue→lve, nue→nve）
+    // 2. Fcitx5 / LibIME（自动 lue→lve, nue→nve，#436 log10 对数权重 + 转义 + 无 BOM）
+    expect(rankToLibimeWeight(98000)).toBeCloseTo(3.991226, 5);
+    expect(libimeWeightToRank(3.991226)).toBe(98000);
+    expect(libimeWeightToRank(-0.5)).toBe(3);
+
     const libimeBytes = await libimeFormat.export!([
       createEntry('策略', { code: 'ce lue', frequency: 120 }),
       createEntry('虐待', { code: 'nue dai', frequency: 80 }),
+      createEntry('hello world', { code: 'he lo', frequency: 10 }),
     ]);
-    expect(decodeTextAuto(libimeBytes).trim()).toBe("策略 ce'lve 120\n虐待 nve'dai 80");
+    // 不得包含 UTF-8 BOM (EF BB BF)
+    expect(libimeBytes[0]).not.toBe(0xef);
+    expect(decodeTextAuto(libimeBytes).trim().split('\n')).toEqual([
+      "策略 ce'lve 1.079181",
+      "虐待 nve'dai 0.90309",
+      '"hello world" he\'lo 0',
+    ]);
     expect(detectBestFormat(libimeBytes, 'libime_dict.txt')?.formatId).toBe('libime');
     const libimeRows = await libimeFormat.import!(libimeBytes);
     expect(libimeRows.map((e) => `${e.word}:${e.code}:${e.frequency}`)).toEqual([
       "策略:ce'lve:120",
       "虐待:nve'dai:80",
+      "hello world:he'lo:10",
     ]);
 
     // 3. Rime UserDb（解析 c= 词频并过滤 c<=0 的已删词条）
@@ -529,11 +549,129 @@ describe('@dictx/formats 真实词库样本全量回归测试', () => {
     expect(plistDeduped).toContain('<string>中国</string>');
     expect(plistDeduped).not.toContain('低频短语');
 
-    // 7. 全部 39 种格式均装配了 FormatSpec
+    // 7. 全部 45 种格式均装配了 FormatSpec
     for (const fmt of listFormats()) {
       const spec = getFormatSpec(fmt.id);
       expect(spec.paradigm).toBeTruthy();
       expect(spec.ioDefaults.encoding).toBeTruthy();
     }
+  });
+
+  it('豆包 usr.dat / 微软自学习 ChsPinyinUDL.dat / 百度手机 .bcd 双向二进制往返', async () => {
+    const sample = [
+      createEntry('人工智能', { code: "ren'gong'zhi'neng", frequency: 520 }),
+      createEntry('策略', { code: "ce'lve", frequency: 88 }),
+      createEntry('虐待', { code: "nve'dai", frequency: 42 }),
+    ];
+
+    // 1. 豆包输入法用户词库 usr.dat
+    const doubaoBytes = await doubaoFormat.export!(sample);
+    const dv = new DataView(doubaoBytes.buffer, doubaoBytes.byteOffset, doubaoBytes.byteLength);
+    expect(dv.getUint32(0, true)).toBe(12001);
+    expect(detectBestFormat(doubaoBytes, 'usr.dat')?.formatId).toBe('doubao');
+    const doubaoBack = await doubaoFormat.import!(doubaoBytes);
+    expect(doubaoBack.map((e) => `${e.word}:${e.code}:${e.frequency}`).sort()).toEqual([
+      "人工智能:ren'gong'zhi'neng:520",
+      "策略:ce'lue:88",
+      "虐待:nue'dai:42",
+    ]);
+
+    // 2. 微软拼音自学习词库 ChsPinyinUDL.dat（过滤单字和 >12 字词，1KB 对齐）
+    const udlBytes = await mspyUdlFormat.export!([
+      ...sample,
+      createEntry('字', { code: 'zi', frequency: 9 }),
+      createEntry('超过十二个字的词条应该被自动忽略掉', {
+        code: "chao'guo'shi'er'ge'zi'de'ci'tiao'ying'gai'bei'zi'dong'hu'lve'diao",
+        frequency: 1,
+      }),
+    ]);
+    expect(udlBytes.length % 1024).toBe(0);
+    expect(detectBestFormat(udlBytes, 'ChsPinyinUDL.dat')?.formatId).toBe('mspy_udl');
+    const udlBack = await mspyUdlFormat.import!(udlBytes);
+    expect(udlBack.map((e) => `${e.word}:${e.code}`)).toEqual([
+      "人工智能:ren'gong'zhi'neng",
+      "策略:ce'lve",
+      "虐待:nve'dai",
+    ]);
+
+    // 3. 百度手机分类词库 .bcd（含中英混排 ASCII 0xFF 标记 + 文档元数据）
+    const bcdBytes = await baiduBcdFormat.exportDocument!({
+      entries: [...sample, createEntry('C语言', { code: "c'yu'yan", frequency: 120 })],
+      docMeta: {
+        sourceFormatId: 'bcd',
+        title: '测试词库',
+        author: 'dictx',
+        description: '双向往返测试',
+      },
+      sectionStats: { main: 4 },
+      notices: [],
+    });
+    expect(detectBestFormat(bcdBytes, 'test.bcd')?.formatId).toBe('bcd');
+    const bcdBack = await baiduBcdFormat.import!(bcdBytes);
+    expect(bcdBack.map((e) => `${e.word}:${e.code}`)).toEqual([
+      "人工智能:ren'gong'zhi'neng",
+      "策略:ce'lue",
+      "虐待:nue'dai",
+      "C语言:C'yu'yan",
+    ]);
+  });
+
+  it('QQ短语 / 落格 / 水杉 / 手心 / 讯飞 5 种新文本格式往返与边界规则', async () => {
+    // 1. QQ 自定义短语 (.ini, UTF-16LE, 跳过 $[...] 动态宏)
+    const qqBytes = await qqPhraseFormat.export!([
+      createEntry('Hello, World!', { code: 'hw', rank: 2 }),
+      createEntry('中国', { code: 'zg', rank: 1 }),
+    ]);
+    expect(qqBytes[0]).toBe(0xff);
+    expect(qqBytes[1]).toBe(0xfe);
+    expect(detectBestFormat(qqBytes, 'qq_phrase.ini')?.formatId).toBe('qqdy');
+    const qqBack = await qqPhraseFormat.import!(qqBytes);
+    expect(qqBack.map((e) => `${e.code}=${e.rank},${e.word}`)).toEqual([
+      'hw=2,Hello, World!',
+      'zg=1,中国',
+    ]);
+
+    // 2. 落格输入法扩展词库（倒序权重 0 最高，往返保持排序）
+    const logcgBytes = await logcgFormat.export!([
+      createEntry('高频词', { code: "gao'pin'ci", frequency: 10000 }),
+      createEntry('低频词', { code: "di'pin'ci", frequency: 10 }),
+    ]);
+    const logcgText = decodeTextAuto(logcgBytes).trim().split('\n');
+    expect(logcgText.length).toBe(2);
+    const highWeight = Number(logcgText[0]!.split('\t')[2]);
+    const lowWeight = Number(logcgText[1]!.split('\t')[2]);
+    expect(highWeight).toBeLessThan(lowWeight);
+    const logcgBack = await logcgFormat.import!(logcgBytes);
+    expect(logcgBack[0]!.frequency ?? 0).toBeGreaterThan(logcgBack[1]!.frequency ?? 0);
+
+    // 3. 水杉输入法（UTF-8 BOM，lue→lve，过滤字数与音节数不等词条）
+    const sspyBytes = await metasequoiaFormat.export!([
+      createEntry('策略', { code: 'ce lue', frequency: 50 }),
+      createEntry('长度不匹配', { code: 'chang du', frequency: 10 }),
+    ]);
+    expect(sspyBytes[0]).toBe(0xef);
+    expect(sspyBytes[1]).toBe(0xbb);
+    expect(sspyBytes[2]).toBe(0xbf);
+    const sspyBack = await metasequoiaFormat.import!(sspyBytes);
+    expect(sspyBack.map((e) => `${e.word}:${e.code}:${e.frequency}`)).toEqual(["策略:ce'lve:50"]);
+
+    // 4. 手心输入法（UTF-16LE, word\tpinyin\tfreq）
+    const sxBytes = await shouxinFormat.export!([
+      createEntry('中国', { code: 'zhong guo', frequency: 99 }),
+    ]);
+    expect(sxBytes[0]).toBe(0xff);
+    expect(sxBytes[1]).toBe(0xfe);
+    const sxBack = await shouxinFormat.import!(sxBytes);
+    expect(sxBack.map((e) => `${e.word}:${e.code}:${e.frequency}`)).toEqual(["中国:zhong'guo:99"]);
+
+    // 5. 讯飞输入法（# 注释头 + 2..16 字纯词组）
+    const iflyBytes = await iflyFormat.export!([
+      createEntry('单', { code: 'dan' }),
+      createEntry('人工智能', { code: 'ren gong zhi neng' }),
+      createEntry('深度学习', { code: 'shen du xue xi' }),
+    ]);
+    expect(detectBestFormat(iflyBytes, 'ifly_dict.txt')?.formatId).toBe('ifly');
+    const iflyBack = await iflyFormat.import!(iflyBytes);
+    expect(iflyBack.map((e) => e.word)).toEqual(['人工智能', '深度学习']);
   });
 });

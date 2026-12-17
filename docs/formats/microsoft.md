@@ -8,7 +8,7 @@
 |---|---|---|---|---|---|:-:|---|
 | `mswb_lex` | 微软五笔词典 | `ChsWubiNew.lex` / `ChsWubi.lex` | `imscwubi` | 1~4 位 `[a-z]` 形码 | **倒序 `priority`**（越小越前） | ✅ / ✅ | 微软五笔系统/用户词库替换与合并 |
 | `msudp` | 微软自定义短语 | `UserDefinedPhrase.dat` / `ChsPinyinUDP.lex` | `mschxudp` | 无分隔触发码 / 连写拼音 | **`1..9` 候选坑位 `rank`** | ✅ / ✅ | 微软拼音/五笔「学习与自定义短语 → 导入」 |
-| `mspy_udl` | 微软拼音自学习词汇 | `ChsPinyinUDL.dat` | 固定头 + `0x2400` 槽位 | 音节拼音（内部索引表） | 内部次数/时间 | ✅ / 🚧规划 | 微软拼音「自学习词汇」备份提取 |
+| `mspy_udl` | 微软拼音自学习词汇 | `ChsPinyinUDL.dat` | `55 AA 88 81` + `0x2400` 槽位 | 音节拼音（内部索引表） | 内部次数/时间 | ✅ / ✅ | 微软拼音「自学习词汇」备份提取与回写 |
 
 > [!WARNING]
 > **切勿只凭 `.lex` / `.dat` 后缀判断微软格式！**
@@ -71,20 +71,21 @@
 ## 3. 微软拼音自学习词汇（`mspy_udl`）
 
 - **源码**：[`src/lib/formats/mspy-udl.ts`](../../src/lib/formats/mspy-udl.ts)
-- **状态**：已支持导入；**规划补齐导出**
+- **状态**：✅ 已支持双向读写（导入 + 导出）
 
 ### 二进制结构
 
-- `0x0C`: `uint32 count`
-- `0x2400` 起为固定 **60 字节**槽位：
-  - `slot[10]`: `wordLen`（1~12 字）
-  - `slot[12 .. 12 + wordLen * 2]`: UTF-16LE 词面
+- `0x00..0x0B`：固定头 `55 AA 88 81 02 00 60 00 55 AA 55 AA`
+- `0x0C`：`uint32 count`
+- `0x2400` 起为固定 **60 字节**槽位（文件总长按 1KB 对齐，单文件上限 20,000 条）：
+  - `slot[10]`：`wordLen`（导出限 2~12 字，不含 UTF-16 代理对）
+  - `slot[12 .. 12 + wordLen * 2]`：UTF-16LE 词面
   - 紧随其后为 `wordLen` 个 `uint16` 拼音表下标（查 `MSPY_PINYIN_LIST`）
 
-### 规划导出注意事项
+### 导出注意事项
 
-- 参考 [studyzy/imewlconverter · `Win10MsPinyinSelfStudyExporter.cs`](https://github.com/studyzy/imewlconverter/blob/master/src/ImeWlConverter.Formats/Win10MsSelfStudy/Win10MsPinyinSelfStudyExporter.cs)。
-- 必须按 [`commit dea5ada`](https://github.com/studyzy/imewlconverter/commit/dea5ada) 将 `lve`/`nve` 映射为 `lue`/`nue`，且跳过长度 `> 12` 字的词条（单槽 60B 物理上限）。
+- 对齐 [studyzy/imewlconverter · `Win10MsPinyinSelfStudyExporter.cs`](https://github.com/studyzy/imewlconverter/blob/master/src/ImeWlConverter.Formats/Win10MsSelfStudy/Win10MsPinyinSelfStudyExporter.cs)。
+- 音节索引兼容 `lue/nue` 与 `lve/nve` 双向查表（对应 [`commit dea5ada`](https://github.com/studyzy/imewlconverter/commit/dea5ada)），自动过滤单字及 `> 12` 字的词条（单槽 60B 物理上限）。
 
 ---
 

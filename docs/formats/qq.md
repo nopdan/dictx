@@ -1,6 +1,6 @@
 # QQ 输入法家族格式规范
 
-覆盖 QQ 拼音 v6+ 细胞词库 `.qcel`、v6 以下旧版压缩词库 `.qpyd`、文本词库 `.txt` 以及规划中的 QQ 自定义短语 `.ini`（`qqdy`）。
+覆盖 QQ 拼音 v6+ 细胞词库 `.qcel`、v6 以下旧版压缩词库 `.qpyd`、文本词库 `.txt` 以及 QQ 自定义短语 `.ini`（`qqdy`）。
 
 ## 一眼区分：QQ 家族 4 种格式对比
 
@@ -9,7 +9,7 @@
 | `qcel` | QQ 拼音细胞词库 | `.qcel` | 二进制 | 413 音节表（同 `.scel`） | 正序 uint16 词频 | ✅ / ✅ | QQ 拼音 v6+ 分类词库双向互转 |
 | `qpyd` | QQ 拼音分类词库 | `.qpyd` | 二进制 | zlib 压缩 + 撇号拼音 | 文件行序 | ✅ / ❌ | 提取 QQ 拼音 v6 之前旧分类词库 |
 | `qq_txt` | QQ 拼音文本 | `.txt` | 文本 | `zhong'guo`（无前导撇号） | 正序词频 | ✅ / ✅ | QQ 拼音纯文本词库导入导出 |
-| `qqdy` | QQ 自定义短语 | `.ini` | 文本 | 无分隔缩写 | **`rank` 候选位** | 🚧规划 | QQ 拼音「自定义短语」导出/导入 |
+| `qqdy` | QQ 自定义短语 | `.ini` | 文本 | 无分隔缩写 | **`rank` 候选位** | ✅ / ✅ | QQ 拼音「自定义短语」导出/导入 |
 
 > [!IMPORTANT]
 > **QQ 拼音文本与搜狗拼音文本的细微区别**：
@@ -41,9 +41,10 @@
 
 ---
 
-## 3. QQ 拼音文本（`qq_txt`）与规划中的 QQ 自定义短语（`qqdy`）
+## 3. QQ 拼音文本（`qq_txt`）与 QQ 自定义短语（`qqdy`）
 
 - **`qq_txt` 源码**：[`src/lib/formats/presets.ts`](../../src/lib/formats/presets.ts)
+- **`qqdy` 源码**：[`src/lib/formats/extra-text.ts`](../../src/lib/formats/extra-text.ts)（默认 UTF-16LE / CRLF，自动跳过 `$[...]` 内置符号集行，正确保留短语内容中的逗号）
 
 ### 文件样例
 
@@ -52,10 +53,10 @@
 zhong'guo 中国 98000
 shu'ru'fa 输入法 85000
 
-# qqdy（规划中：QQ 自定义短语 .ini，UTF-16LE）
+# qqdy（QQ 自定义短语 .ini，UTF-16LE）
 slckzh=1,深蓝词库转换
 rq=1,$(year)-$(month)-$(day)
-; 注意：如下以 $[ 开头的内置符号集行导入时必须跳过
+; 注意：如下以 $[ 开头的内置符号集行导入时会自动跳过
 zzbd=$[　、。…]
 ```
 

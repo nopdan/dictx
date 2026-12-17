@@ -1,5 +1,5 @@
-import { createEntry, type DictEntry } from '../core/types.ts';
-import { BinaryReader, decodeUtf16Le, startsWithBytes } from './binary.ts';
+import { createEntry, type DictEntry, toRunes } from '../core/types.ts';
+import { BinaryReader, decodeUtf16Le, encodeUtf16Le, startsWithBytes } from './binary.ts';
 import type { FormatPlugin } from './types.ts';
 
 const MSPY_UDL_MAGIC = [0x55, 0xaa, 0x88, 0x81];
@@ -420,6 +420,38 @@ const MSPY_PINYIN_LIST = [
   'zuo',
 ];
 
+const MSPY_UDL_EXPORT_HEADER = [
+  0x55, 0xaa, 0x88, 0x81, 0x02, 0x00, 0x60, 0x00, 0x55, 0xaa, 0x55, 0xaa,
+];
+const MSPY_UDL_BASE = 0x2400;
+const MSPY_UDL_SLOT_SIZE = 60;
+const MSPY_UDL_MAX_ENTRIES = 20000;
+
+const MSPY_PINYIN_MAP: Map<string, number> = (() => {
+  const m = new Map<string, number>();
+  for (let i = 0; i < MSPY_PINYIN_LIST.length; i++) {
+    m.set(MSPY_PINYIN_LIST[i]!, i);
+  }
+  return m;
+})();
+
+function resolveMspySyllableIndex(raw: string): number | undefined {
+  let py = raw.trim().toLowerCase().replace(/ü/g, 'v').replace(/[1-5]/g, '');
+  if (py === 'lue') py = 'lve';
+  else if (py === 'nue') py = 'nve';
+  else if (py === 'lu:') py = 'lv';
+  else if (py === 'nu:') py = 'nv';
+  return MSPY_PINYIN_MAP.get(py);
+}
+
+function extractMspySyllables(e: DictEntry): string[] {
+  if (e.pinyin && e.pinyin.length > 0) return e.pinyin;
+  if (e.cols?.py?.[0]) return e.cols.py[0].split(/['\s]+/).filter(Boolean);
+  const raw = e.code.trim();
+  if (!raw) return [];
+  return raw.split(/['\s]+/).filter(Boolean);
+}
+
 export const mspyUdlFormat: FormatPlugin = {
   meta: {
     id: 'mspy_udl',
@@ -428,8 +460,8 @@ export const mspyUdlFormat: FormatPlugin = {
     extensions: ['.dat'],
     isBinary: true,
     canImport: true,
-    canExport: false,
-    description: 'Windows 微软拼音用户自学习词库 (ChsPinyinUDL.dat)',
+    canExport: true,
+    description: 'Windows 微软拼音用户自学习词库 (ChsPinyinUDL.dat，2~12 字、上限 20000 条)',
   },
   sniff(head, filename) {
     if (startsWithBytes(head, MSPY_UDL_MAGIC)) {
@@ -475,5 +507,62 @@ export const mspyUdlFormat: FormatPlugin = {
     }
 
     return entries;
+  },
+  async export(entries) {
+    const valid: Array<{ word: string; indices: number[] }> = [];
+    for (const e of entries) {
+      if (valid.length >= MSPY_UDL_MAX_ENTRIES) break;
+      if (!e.word || e.section === 'blacklist' || e.section === 'deleted') continue;
+      if (e.word.length < 2 || e.word.length > 12) continue;
+      if (toRunes(e.word).length !== e.word.length) continue;
+
+      const syls = extractMspySyllables(e);
+      if (syls.length !== e.word.length) continue;
+
+      const indices: number[] = [];
+      let ok = true;
+      for (const s of syls) {
+        const idx = resolveMspySyllableIndex(s);
+        if (idx === undefined) {
+          ok = false;
+          break;
+        }
+        indices.push(idx);
+      }
+      if (ok) {
+        valid.push({ word: e.word, indices });
+      }
+    }
+
+    const rawSize = MSPY_UDL_BASE + valid.length * MSPY_UDL_SLOT_SIZE;
+    const alignedSize = Math.ceil(rawSize / 1024) * 1024;
+    const buf = new Uint8Array(alignedSize);
+    const view = new DataView(buf.buffer);
+
+    buf.set(MSPY_UDL_EXPORT_HEADER, 0);
+    view.setUint32(12, valid.length, true);
+    view.setUint32(16, 0, true);
+    view.setUint32(20, Math.floor(Date.now() / 1000) >>> 0, true);
+
+    for (let i = 0; i < valid.length; i++) {
+      const item = valid[i]!;
+      const off = MSPY_UDL_BASE + i * MSPY_UDL_SLOT_SIZE;
+      view.setUint16(off, (i + 0x6d1b) & 0xffff, true);
+      buf[off + 2] = 0x1a;
+      buf[off + 3] = 0x26;
+      buf[off + 9] = 0x04;
+      buf[off + 10] = item.word.length;
+      buf[off + 11] = 0x5a;
+
+      const wordBytes = encodeUtf16Le(item.word);
+      buf.set(wordBytes, off + 12);
+
+      const pyStart = off + 12 + wordBytes.byteLength;
+      for (let j = 0; j < item.indices.length; j++) {
+        view.setUint16(pyStart + j * 2, item.indices[j]!, true);
+      }
+    }
+
+    return buf;
   },
 };

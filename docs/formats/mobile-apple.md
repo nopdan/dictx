@@ -10,7 +10,7 @@
 | `gboardbin` | Gboard 二进制用户词典 | `user_dict_3_3` | 二进制 | DA-TRIE + FPT1/2 音节 | 正序词频 | 🚧规划 | Android 提取/回写 Gboard 真实自学习语言模型 |
 | `mac_plist` | Apple 文本替换 | `.plist` | XML | 短语触发码（唯一键） | 文件行序（同码会覆盖） | ✅ / ✅ | macOS / iOS 系统「文本替换」通过 iCloud 同步 |
 | `google_txt` | 谷歌拼音文本 | `.txt` | 文本 | 空格分隔拼音 | 正序词频 | ✅ / ✅ | 经典谷歌拼音词库与大量公开语料互转 |
-| `logcg` | 落格输入法扩展词库 | `.txt` | 文本 | 撇号分隔拼音 | **倒序权重**（`0` 最高） | 🚧规划 | macOS / iOS 落格输入法通过 iCloud Drive 导入词库 |
+| `logcg` | 落格输入法扩展词库 | `.txt` | 文本 | 撇号分隔拼音 | **倒序权重**（`0` 最高） | ✅ / ✅ | macOS / iOS 落格输入法通过 iCloud Drive 导入词库 |
 
 > [!NOTE]
 > **Gboard `.zip` 与 `user_dict_3_3` 的本质区别**：
@@ -76,11 +76,12 @@ omw	On my way!	en-US
 
 ---
 
-## 4. 规划中：落格输入法（`logcg`）与 Gboard 二进制（`gboardbin`）
+## 4. 落格输入法（`logcg` · ✅ 已支持）与规划中的 Gboard 二进制（`gboardbin`）
 
 - **落格输入法（`logcg`）**：
+  - **源码**：[`src/lib/formats/extra-text.ts`](../../src/lib/formats/extra-text.ts)
   - 样例：`经济核算\tjing'ji'he'suan\t0`
-  - **关键差异**：第三列权重**数值越小越靠前**（`0` 为最高），导入导出需做倒序换算，不可与 Rime 正序词频混用。
+  - **关键差异**：第三列权重**数值越小越靠前**（`0` 为最高），导入导出已自动完成正序词频 ↔ 倒序权重的双向对数换算，不会与 Rime 正序词频混用。
 - **Gboard 二进制（`gboardbin` · `user_dict_3_3`）**：
   - 结构：`DA-TRIE\0` + `FixedPhraseTable`（FPT1 / FPT2）+ `P-TABLE\0` + CRC64。
   - 坑点：FPT2 中变体记录常排在 KEY 记录之前，解析必须以 KEY 记录的拼音为准；且按 [`commit 4499eaf`](https://github.com/studyzy/imewlconverter/commit/4499eaf) 需把 `ve` 还原为 `ue`。

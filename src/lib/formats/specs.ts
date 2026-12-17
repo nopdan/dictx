@@ -131,7 +131,7 @@ export const FORMAT_SPECS: Record<string, FormatSpec> = {
   },
   bcd: {
     paradigm: 'slm_pinyin',
-    codeSpec: { kind: 'syllable_pinyin', required: true, separator: "'", umlaut: 'v' },
+    codeSpec: { kind: 'syllable_pinyin', required: true, separator: "'", umlaut: 'u' },
     orderSpec: {
       mechanism: 'freq_desc',
       supportsFrequency: true,
@@ -140,12 +140,11 @@ export const FORMAT_SPECS: Record<string, FormatSpec> = {
     },
     wordSpec: {},
     ioDefaults: { encoding: 'utf-16le', lineEnding: '\r\n' },
-    sections: { importable: ['main', 'english', 'mixed'], exportable: [] },
+    sections: { importable: ['main', 'english', 'mixed'], exportable: ['main', 'mixed'] },
     capabilities: {
-      supportsDocMeta: false,
+      supportsDocMeta: true,
       supportsLocale: false,
       supportsDeleteRecovery: false,
-      exportLimitationReason: '百度手机分类词库为闭源二进制容器，目前仅支持解析',
     },
   },
   baidu_bak: {
@@ -195,15 +194,31 @@ export const FORMAT_SPECS: Record<string, FormatSpec> = {
       supportsRank: false,
       requiresCodeSort: false,
     },
-    wordSpec: {},
+    wordSpec: { minLen: 2, maxLen: 12 },
     ioDefaults: { encoding: 'utf-16le', lineEnding: '\r\n' },
-    sections: { importable: ['main'], exportable: [] },
+    sections: { importable: ['main'], exportable: ['main'] },
     capabilities: {
       supportsDocMeta: false,
       supportsLocale: false,
       supportsDeleteRecovery: false,
-      exportLimitationReason:
-        'Windows 微软拼音内部自学习索引文件，写入请使用「微软自定义短语 (.dat)」',
+    },
+  },
+  doubao: {
+    paradigm: 'user_memory',
+    codeSpec: { kind: 'syllable_pinyin', required: true, separator: "'", umlaut: 'u' },
+    orderSpec: {
+      mechanism: 'freq_desc',
+      supportsFrequency: true,
+      supportsRank: false,
+      requiresCodeSort: true,
+    },
+    wordSpec: {},
+    ioDefaults: { encoding: 'utf-16le', lineEnding: '\r\n' },
+    sections: { importable: ['main'], exportable: ['main'] },
+    capabilities: {
+      supportsDocMeta: false,
+      supportsLocale: false,
+      supportsDeleteRecovery: false,
     },
   },
   uwl: {
@@ -311,7 +326,7 @@ export const FORMAT_SPECS: Record<string, FormatSpec> = {
       supportsRank: false,
       requiresCodeSort: false,
     },
-    wordSpec: { forbidWhitespace: true },
+    wordSpec: {},
     ioDefaults: { encoding: 'utf-8', lineEnding: '\n' },
     sections: { importable: ['main'], exportable: ['main'] },
     capabilities: {
@@ -393,6 +408,60 @@ export const FORMAT_SPECS: Record<string, FormatSpec> = {
     },
   },
   qq_txt: {
+    paradigm: 'slm_pinyin',
+    codeSpec: { kind: 'syllable_pinyin', required: true, separator: "'", umlaut: 'v' },
+    orderSpec: {
+      mechanism: 'freq_desc',
+      supportsFrequency: true,
+      supportsRank: false,
+      requiresCodeSort: false,
+    },
+    wordSpec: {},
+    ioDefaults: { encoding: 'utf-16le', lineEnding: '\r\n' },
+    sections: { importable: ['main'], exportable: ['main'] },
+    capabilities: {
+      supportsDocMeta: false,
+      supportsLocale: false,
+      supportsDeleteRecovery: false,
+    },
+  },
+  logcg: {
+    paradigm: 'slm_pinyin',
+    codeSpec: { kind: 'syllable_pinyin', required: true, separator: "'", umlaut: 'v' },
+    orderSpec: {
+      mechanism: 'priority_asc',
+      supportsFrequency: true,
+      supportsRank: false,
+      requiresCodeSort: false,
+    },
+    wordSpec: {},
+    ioDefaults: { encoding: 'utf-8', lineEnding: '\n' },
+    sections: { importable: ['main'], exportable: ['main'] },
+    capabilities: {
+      supportsDocMeta: false,
+      supportsLocale: false,
+      supportsDeleteRecovery: false,
+    },
+  },
+  sspy: {
+    paradigm: 'slm_pinyin',
+    codeSpec: { kind: 'syllable_pinyin', required: true, separator: "'", umlaut: 'v' },
+    orderSpec: {
+      mechanism: 'freq_desc',
+      supportsFrequency: true,
+      supportsRank: false,
+      requiresCodeSort: false,
+    },
+    wordSpec: {},
+    ioDefaults: { encoding: 'utf-8-bom', lineEnding: '\n' },
+    sections: { importable: ['main'], exportable: ['main'] },
+    capabilities: {
+      supportsDocMeta: false,
+      supportsLocale: false,
+      supportsDeleteRecovery: false,
+    },
+  },
+  sxpy: {
     paradigm: 'slm_pinyin',
     codeSpec: { kind: 'syllable_pinyin', required: true, separator: "'", umlaut: 'v' },
     orderSpec: {
@@ -767,8 +836,51 @@ export const FORMAT_SPECS: Record<string, FormatSpec> = {
       supportsDeleteRecovery: false,
     },
   },
+  qqdy: {
+    paradigm: 'phrase_trigger',
+    codeSpec: {
+      kind: 'shortcut',
+      required: true,
+      separator: '',
+      umlaut: 'v',
+      allowedCodePattern: '^[^,=\\s]+$',
+    },
+    orderSpec: {
+      mechanism: 'rank_asc',
+      supportsFrequency: false,
+      supportsRank: true,
+      maxRank: 9,
+      requiresCodeSort: false,
+    },
+    wordSpec: {},
+    ioDefaults: { encoding: 'utf-16le', lineEnding: '\r\n' },
+    sections: { importable: ['main'], exportable: ['main'] },
+    capabilities: {
+      supportsDocMeta: false,
+      supportsLocale: false,
+      supportsDeleteRecovery: false,
+    },
+  },
 
   // ===== 纯词组与通用交换 =====
+  ifly: {
+    paradigm: 'generic',
+    codeSpec: { kind: 'none', required: false, separator: 'auto', umlaut: 'any' },
+    orderSpec: {
+      mechanism: 'file_order',
+      supportsFrequency: false,
+      supportsRank: false,
+      requiresCodeSort: false,
+    },
+    wordSpec: { minLen: 2, maxLen: 16, forbidWhitespace: true },
+    ioDefaults: { encoding: 'utf-8', lineEnding: '\n' },
+    sections: { importable: ['main'], exportable: ['main'] },
+    capabilities: {
+      supportsDocMeta: false,
+      supportsLocale: false,
+      supportsDeleteRecovery: false,
+    },
+  },
   words: {
     paradigm: 'generic',
     codeSpec: { kind: 'none', required: false, separator: 'auto', umlaut: 'any' },

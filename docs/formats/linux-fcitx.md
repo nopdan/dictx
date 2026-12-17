@@ -28,13 +28,13 @@
 
 1. **禁止带 UTF-8 BOM**：带 BOM 会污染第一行词条词面（参考 [imewlconverter v3.6.0 Changelog](https://github.com/studyzy/imewlconverter/blob/master/CHANGELOG.md)）。
 2. **必须用 `lve/nve`**：与搜狗 `.scel` 相反，LibIME 规范要求写作 `lve` / `nve`（`libime.ts` 已自动转换）。
-3. **对数浮点权重陷阱（待同步修复，源自 [studyzy/imewlconverter#436](https://github.com/studyzy/imewlconverter/issues/436)）**：
+3. **对数浮点权重换算（✅ 已按 [studyzy/imewlconverter#436](https://github.com/studyzy/imewlconverter/issues/436) 修复）**：
    - LibIME 第三列是叠加到解码器的**对数浮点得分**（典型范围 `-6.0 ~ +6.0`），不是正整数词频。
    - 若直接写入 `98000` 这类正整数，会彻底碾压用户自学习词序。
-   - 标准双向换算公式（参考 [studyzy/imewlconverter · `LibimeWeight.cs`](https://github.com/studyzy/imewlconverter/blob/master/src/ImeWlConverter.Formats/LibIMEPinyin/LibimeWeight.cs) 与 [`commit 23f96c6`](https://github.com/studyzy/imewlconverter/commit/23f96c6)）：
+   - `dictx` 已实现与 [studyzy/imewlconverter · `LibimeWeight.cs`](https://github.com/studyzy/imewlconverter/blob/master/src/ImeWlConverter.Formats/LibIMEPinyin/LibimeWeight.cs) 及 [`commit 23f96c6`](https://github.com/studyzy/imewlconverter/commit/23f96c6) 一致的双向换算（`rankToLibimeWeight` / `libimeWeightToRank`）：
      - 正整数词频 → LibIME 权重：`weight = clamp(log10(max(freq, 1)) - 1, -6, 6)`（基准词频 `10` → `0.0`，低频词为负值）
      - LibIME 权重 → 正整数词频：`freq = round(10^(weight + 1))`
-4. **词面空白/引号转义**：含空格、双引号或反斜杠的词面需按 fcitx 文本转义规则处理。
+4. **词面空白/引号转义（✅ 已支持）**：含空格、双引号或反斜杠的词面导出时按 fcitx5 文本规范双引号转义，导入与 `sniff()` 同步按 fcitx5 分词器还原。
 
 ---
 

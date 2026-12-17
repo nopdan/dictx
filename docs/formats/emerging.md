@@ -1,27 +1,27 @@
-# 新兴输入法格式调研与拓展规划
+# 新兴与轻量输入法格式规范（豆包 / 微信 / 水杉 / 手心 / 讯飞）
 
-汇总社区呼声最高的新兴输入法（豆包输入法、微信输入法等）及热门轻量输入法的逆向协议、浏览器纯前端可行性与不建议投入的闭环清单。
+汇总社区呼声最高的新兴输入法（豆包输入法、微信输入法等）及热门轻量输入法的实现状态、逆向协议、浏览器纯前端可行性与不建议投入的闭环清单。
 
-## 一眼区分：规划中新兴格式对比
+## 一眼区分：新兴与轻量格式对比
 
-| 格式 ID | 输入法 | 载体形态 | 底层技术 | 浏览器适配方式 | 优先级 | 上游来源 / 讨论 |
-|---|---|---|---|---|---|---|
-| `doubao` | 豆包输入法 | 单文件 `usr.dat` | 64B 头 + 413 音节 + 移位异或 | 直接拖拽导入 / 下载写出 | **P0 极高** | [imewlconverter#438](https://github.com/studyzy/imewlconverter/issues/438) · [`b7ef436`](https://github.com/studyzy/imewlconverter/commit/b7ef4367599ae6b96e97b791b0873e36c4bed113) |
-| `wetype` | 微信输入法 | LevelDB 目录（`v5/<id>`） | SSTable + WAL + Snappy + 偏移 `-6` | 拖入目录或 `.zip` / 导出 `.zip` 包 | **P1 高** | [imewlconverter#287](https://github.com/studyzy/imewlconverter/issues/287) · [#438](https://github.com/studyzy/imewlconverter/issues/438) · [`8ee0c9b`](https://github.com/studyzy/imewlconverter/commit/8ee0c9b69eefa314546c3e46bfef39fb3bb74dc4) |
-| `sspy` | 水杉输入法全拼 | 单文件 `.txt` | UTF-8 BOM，`词\t全拼\t权重` | 直接文本导入导出 | **P1 中高** | [imewlconverter · `MetasequoiaPinyin/`](https://github.com/studyzy/imewlconverter/tree/master/src/ImeWlConverter.Formats/MetasequoiaPinyin) |
-| `sxpy` | 手心输入法 | 单文件 `.txt` | UTF-8/16 文本 | 直接文本导入导出 | **P2 中** | [imewlconverter · `ShouXinPinyin/`](https://github.com/studyzy/imewlconverter/tree/master/src/ImeWlConverter.Formats/ShouXinPinyin) |
-| `ifly` | 讯飞输入法 | 单文件 `.txt` | UTF-8 文本（`#` 注释，`词 [类型]`） | 直接文本导入导出 | **P2 中** | [imewlconverter · `iFlyIME/`](https://github.com/studyzy/imewlconverter/tree/master/src/ImeWlConverter.Formats/iFlyIME) |
+| 格式 ID | 输入法 | 载体形态 | 底层技术 | 导入 / 导出 | 浏览器适配方式 | 上游来源 / 讨论 |
+|---|---|---|---|:-:|---|---|
+| `doubao` | 豆包输入法 | 单文件 `usr.dat` | 64B 头 + 413 音节 + 移位异或 | ✅ / ✅ | 直接拖拽导入 / 下载写出 | [imewlconverter#438](https://github.com/studyzy/imewlconverter/issues/438) · [`b7ef436`](https://github.com/studyzy/imewlconverter/commit/b7ef4367599ae6b96e97b791b0873e36c4bed113) |
+| `sspy` | 水杉输入法全拼 | 单文件 `.txt` | UTF-8 BOM，`词\t全拼\t权重` | ✅ / ✅ | 直接文本导入导出 | [imewlconverter · `MetasequoiaPinyin/`](https://github.com/studyzy/imewlconverter/tree/master/src/ImeWlConverter.Formats/MetasequoiaPinyin) |
+| `sxpy` | 手心输入法 | 单文件 `.txt` | UTF-16LE 文本，`词\t拼音\t词频` | ✅ / ✅ | 直接文本导入导出 | [imewlconverter · `ShouXinPinyin/`](https://github.com/studyzy/imewlconverter/tree/master/src/ImeWlConverter.Formats/ShouXinPinyin) |
+| `ifly` | 讯飞输入法 | 单文件 `.txt` | UTF-8 文本（`#` 注释头，2..16 字纯词组） | ✅ / ✅ | 直接文本导入导出 | [imewlconverter · `iFlyIME/`](https://github.com/studyzy/imewlconverter/tree/master/src/ImeWlConverter.Formats/iFlyIME) |
+| `wetype` | 微信输入法 | LevelDB 目录（`v5/<id>`） | SSTable + WAL + Snappy + 偏移 `-6` | 🚧规划 | 拖入目录或 `.zip` / 导出 `.zip` 包 | [imewlconverter#287](https://github.com/studyzy/imewlconverter/issues/287) · [#438](https://github.com/studyzy/imewlconverter/issues/438) · [`8ee0c9b`](https://github.com/studyzy/imewlconverter/commit/8ee0c9b69eefa314546c3e46bfef39fb3bb74dc4) |
 
 ---
 
-## 1. 豆包输入法用户词库（`doubao` · `usr.dat`）
+## 1. 豆包输入法用户词库（`doubao` · `usr.dat` · ✅ 已支持）
 
-- **上游实现**：[studyzy/imewlconverter · 分支 `feat/doubao-user-dict` (`b7ef436`)](https://github.com/studyzy/imewlconverter/commit/b7ef4367599ae6b96e97b791b0873e36c4bed113)、[taxueseek/ime-lexicon](https://github.com/taxueseek/ime-lexicon)
+- **源码**：[`src/lib/formats/doubao.ts`](../../src/lib/formats/doubao.ts)
+- **上游参考**：[studyzy/imewlconverter · 分支 `feat/doubao-user-dict` (`b7ef436`)](https://github.com/studyzy/imewlconverter/commit/b7ef4367599ae6b96e97b791b0873e36c4bed113)、[taxueseek/ime-lexicon](https://github.com/taxueseek/ime-lexicon)
 - **二进制协议要点**：
-  - **64 字节文件头**：动态记录扩展区 / 槽表 / 值区的偏移与长度，导入必须实读 header 以兼容不同版本容器。
-  - **动态扩容**：默认新建最小容器 `DefaultExtSize = 140`、`DefaultSlotCount = 2500`、`DefaultDataCapacity = 80000`；`0x1C` 处 `word_cap = slotCount * 4`（按实际词条数扩容，无 2500 条硬上限）。
-  - **音节与密文**：键为 `36 + OimeEngine 413 音节表下标`（含 `m` / `n`）；值为「拼音 + UTF-16 词面」经移位异或加解密。
-- **为何排 P0**：单文件 `.dat` 拖拽体验与 `dictx` 100% 契合，纯 TS 约 250~300 行即可实现双向无损读写。
+  - **64 字节文件头**：动态记录扩展区 / 槽表 / 值区的偏移与长度，`DictIdUser = 12001`、`BuildDate = 20230630`，导入实读 header 兼容不同版本容器。
+  - **动态扩容**：默认最小容器 `DefaultExtSize = 140`、`DefaultSlotCount = 2500`、`DefaultDataCapacity = 80000`；`0x1C` 处 `word_cap = slotCount * 4`（按实际词条数自动扩容，无 2500 条硬上限）。
+  - **音节与密文**：键为 `36 + OimeEngine 413 音节表下标`（含 `m` / `n`，支持 `lue/nue`）；值为「拼音 + UTF-16LE 词面」经 `rotl8/rotl16` 移位异或加解密。
 
 ---
 
@@ -51,11 +51,12 @@
 
 ---
 
-## 3. 轻量文本格式要点（水杉 / 手心 / 讯飞）
+## 3. 轻量文本格式要点（水杉 / 手心 / 讯飞 · ✅ 均已支持）
 
-- **水杉输入法全拼（`sspy`）**：UTF-8 BOM，行格式 `词语\t全拼\t权重`（默认权重 `100`）；导出前须跳过「字数 ≠ 音节数」或无完整拼音的词条，否则水杉客户端「设置 → 词库 → 全拼 → 批量导入」会拒收。
-- **手心输入法（`sxpy`）**：参考 [`ShouXinPinyin/`](https://github.com/studyzy/imewlconverter/tree/master/src/ImeWlConverter.Formats/ShouXinPinyin)，存量用户稳定。
-- **讯飞输入法（`ifly`）**：参考 [`iFlyIME/`](https://github.com/studyzy/imewlconverter/tree/master/src/ImeWlConverter.Formats/iFlyIME)，UTF-8 文本，`#` 开头为注释头，词条行 `词语 [类型]`。
+- **源码**：[`src/lib/formats/extra-text.ts`](../../src/lib/formats/extra-text.ts)
+- **水杉输入法全拼（`sspy`）**：UTF-8 BOM，行格式 `词语\t全拼\t权重`（默认权重 `100`，`lue/nue → lve/nve`）；导出自动跳过「字数 ≠ 音节数」或无完整拼音的词条，避免水杉客户端「设置 → 词库 → 全拼 → 批量导入」拒收。
+- **手心输入法（`sxpy`）**：UTF-16LE / CRLF，`词语\t撇号拼音\t词频`，对齐 [`ShouXinPinyin/`](https://github.com/studyzy/imewlconverter/tree/master/src/ImeWlConverter.Formats/ShouXinPinyin)。
+- **讯飞输入法（`ifly`）**：UTF-8 文本，导出自带官方 `#` 注释头并过滤为 2..16 字纯词组，对齐 [`iFlyIME/`](https://github.com/studyzy/imewlconverter/tree/master/src/ImeWlConverter.Formats/iFlyIME)。
 
 ---
 
